@@ -242,20 +242,20 @@ export function createRoom(container, onSelect, {projection=false}={}) {
     contact(seat,0,0,1.23,1.16,.15,.004);
   }
 
-  // Projection screen and a little projector; the projection is a true texture.
-  const screen = group(room, PROJECTION_X, 2.66, -3.29, 'screen');
-  box(screen, 0, .96, 0, 3.65, .13, .19, '#efe9dc', .055);
-  box(screen, 0, -.02, .012, 3.42, 1.82, .065, '#e9e5db', .015);
+  // Projection screen fixed at 3:2; texture canvas matches so photos never stretch.
+  const screen = group(room, PROJECTION_X, 2.72, -3.29, 'screen');
+  box(screen, 0, .92, 0, 2.72, .12, .17, '#efe9dc', .05);
+  box(screen, 0, -.02, .012, 2.52, 1.74, .06, '#e9e5db', .014);
   const projectionPlayer=createProjectionPlayer(renderer,()=>sceneDirty=true);
   const screenMat=new THREE.MeshBasicMaterial({map:projectionPlayer.texture,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
-  const screenImage=mesh(new THREE.PlaneGeometry(3.28,1.69),screenMat,screen,0,-.02,.058);screenImage.castShadow=false;
-  box(screen,0,-.97,.045,3.54,.08,.12,'#f0eadb');
-  line(screen,[[1.7,.9,.02],[1.7,-.8,.02],[1.66,-1.28,.02]],'#e0dbce',.011);
-  sphere(screen,1.66,-1.29,.02,.037,.08,.03,'#f1eada');
+  const screenImage=mesh(new THREE.PlaneGeometry(2.4,1.6),screenMat,screen,0,-.02,.055);screenImage.castShadow=false;
+  box(screen,0,-.92,.04,2.62,.07,.11,'#f0eadb');
+  line(screen,[[1.24,.84,.02],[1.24,-.76,.02],[1.2,-1.16,.02]],'#e0dbce',.01);
+  sphere(screen,1.2,-1.17,.02,.034,.07,.028,'#f1eada');
   const console = group(room, PROJECTION_X, FLOOR, -2.65, 'screen');
-  for(const x of [-1.38,1.38])for(const z of [-.29,.29])cyl(console,x,.17,z,.047,.06,.33,'#a98759',12);
-  box(console,0,.55,0,3.14,.64,.77,'#c9af85',.055);box(console,0,.9,0,3.29,.08,.86,'#ead6b1',.025);
-  for(const x of [-1.05,0,1.05]){box(console,x,.55,.397,.97,.5,.035,'#d9c098',.015);box(console,x,.65,.427,.18,.025,.045,'#b29870',.012);}
+  for(const x of [-1.05,1.05])for(const z of [-.29,.29])cyl(console,x,.17,z,.047,.06,.33,'#a98759',12);
+  box(console,0,.55,0,2.42,.64,.77,'#c9af85',.055);box(console,0,.9,0,2.56,.08,.86,'#ead6b1',.025);
+  for(const x of [-.8,0,.8]){box(console,x,.55,.397,.74,.5,.035,'#d9c098',.015);box(console,x,.65,.427,.15,.025,.045,'#b29870',.012);}
   const projector=group(console,.23,1.07,.04);box(projector,0,0,0,.68,.29,.49,'#ede9dc',.08);
   const lens=cyl(projector,0,.01,.26,.083,.083,.046,'#586e68');lens.rotation.x=Math.PI/2;
   const glass=cyl(projector,0,.01,.287,.058,.058,.006,'#b9d5cb');glass.rotation.x=Math.PI/2;
@@ -274,32 +274,32 @@ export function createRoom(container, onSelect, {projection=false}={}) {
   box(studio,0,1.37,0,2.45,.14,1.11,'#e6d4b5',.042);box(studio,0,.89,.08,2.14,.31,.84,'#ceb692',.025);
   for(const x of [-.54,.54])box(studio,x,.89,.516,.95,.23,.025,'#dbc6a0',.008);
   for(const x of [-.54,.54])box(studio,x,.92,.541,.15,.025,.035,'#b39e77',.006);
-  const monitor=group(studio,-.05,2.01,-.28);monitor.name='Raised desktop monitor';box(monitor,0,0,0,.93,.61,.065,'#555f54',.035);
-  const dawTex=canvasTexture((ctx,W,H)=>{ctx.fillStyle='#8a9a88';ctx.fillRect(0,0,W,H);ctx.fillStyle='#e3e3d2';ctx.fillRect(0,0,W,26);ctx.fillStyle='#637963';for(let i=0;i<4;i++){ctx.fillRect(12,45+i*42,75,30);ctx.fillStyle=i%2?'#d8c2a5':'#b5c195';ctx.fillRect(102+(i%2)*35,46+i*42,235-i*22,27);ctx.fillStyle='#637963';}ctx.strokeStyle='#eef0d9';ctx.lineWidth=2;for(let i=0;i<4;i++){ctx.beginPath();for(let j=0;j<65;j++){const x=110+j*3.3,y=60+i*42+Math.sin(j*1.8+i)*7*Math.sin(j*.34);j?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}ctx.fillStyle='#f2ebd3';ctx.fillRect(224,28,2,H);},384,240);
+  const monitor=group(studio,-.05,2.01,-.28);monitor.name='Raised desktop monitor';box(monitor,0,0,0,.93,.61,.065,'#1a1a1a',.035);
+  const dawTex=canvasTexture((ctx,W,H)=>{ctx.fillStyle='#1c1c1c';ctx.fillRect(0,0,W,H);ctx.fillStyle='#2a2a2a';ctx.fillRect(0,0,W,26);ctx.fillStyle='#3a3a3a';for(let i=0;i<4;i++){ctx.fillRect(12,45+i*42,75,30);ctx.fillStyle=i%2?'#4a4a4a':'#353535';ctx.fillRect(102+(i%2)*35,46+i*42,235-i*22,27);ctx.fillStyle='#3a3a3a';}ctx.strokeStyle='#6a6a6a';ctx.lineWidth=2;for(let i=0;i<4;i++){ctx.beginPath();for(let j=0;j<65;j++){const x=110+j*3.3,y=60+i*42+Math.sin(j*1.8+i)*7*Math.sin(j*.34);j?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}ctx.fillStyle='#505050';ctx.fillRect(224,28,2,H);},384,240);
   const daw=mesh(new THREE.PlaneGeometry(.83,.51),new THREE.MeshBasicMaterial({map:dawTex,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),monitor,0,0,.042);daw.castShadow=false;
-  box(studio,-.05,1.605,-.28,.08,.28,.08,'#6d7665');box(studio,-.05,1.455,-.28,.38,.022,.22,'#777f6c');
-  for(const x of [-.87,.85]){box(studio,x,1.67,-.29,.34,.47,.32,'#3f5d78',.03);for(const [y,r]of[[1.76,.048],[1.59,.103]]){const speaker=cyl(studio,x,y,-.118,r,r,.024,'#2f475c');speaker.rotation.x=Math.PI/2;const cone=cyl(studio,x,y,-.1,r*.58,r*.58,.009,'#a9c6dd');cone.rotation.x=Math.PI/2;}}
+  box(studio,-.05,1.605,-.28,.08,.28,.08,'#1c1c1c');box(studio,-.05,1.455,-.28,.38,.022,.22,'#222');
+  for(const x of [-.87,.85]){box(studio,x,1.67,-.29,.34,.47,.32,'#f5f3ef',.03);for(const [y,r]of[[1.76,.048],[1.59,.103]]){const speaker=cyl(studio,x,y,-.118,r,r,.024,'#2a2a2a');speaker.rotation.x=Math.PI/2;const cone=cyl(studio,x,y,-.1,r*.58,r*.58,.009,'#4a4a4a');cone.rotation.x=Math.PI/2;}}
   const audio=box(studio,.72,1.46,.26,.31,.055,.25,'#c1a58c',.012);
   for(const x of [.63,.73,.82])cyl(studio,x,1.5,.28,.027,.027,.017,'#f1e6d4',12);
   // One upright tabletop microphone. Its base and cable stay entirely on the desk.
   const deskMic=group(studio,-.05,1.445,.24);deskMic.name='Centered upright tabletop microphone';
-  cyl(deskMic,0,.018,0,.108,.12,.035,'#647260');
-  cyl(deskMic,0,.14,0,.018,.021,.23,'#72806a',16);
-  cyl(deskMic,0,.365,0,.065,.065,.28,'#aeb59b',24);
-  sphere(deskMic,0,.505,0,.065,.059,.065,'#aeb59b');
-  cyl(deskMic,0,.24,0,.07,.07,.035,'#6f7c66',24);
-  for(let i=0;i<6;i++){const grille=mesh(new THREE.TorusGeometry(.0655,.004,4,24),'#78856f',deskMic,0,.295+i*.032,0);grille.rotation.x=Math.PI/2;}
-  line(studio,[[-.05,1.45,.23],[.15,1.45,.13],[.48,1.45,.16],[.61,1.46,.2]],'#7c856f',.008);
+  cyl(deskMic,0,.018,0,.108,.12,.035,'#1a1a1a');
+  cyl(deskMic,0,.14,0,.018,.021,.23,'#222',16);
+  cyl(deskMic,0,.365,0,.065,.065,.28,'#2a2a2a',24);
+  sphere(deskMic,0,.505,0,.065,.059,.065,'#2a2a2a');
+  cyl(deskMic,0,.24,0,.07,.07,.035,'#1c1c1c',24);
+  for(let i=0;i<6;i++){const grille=mesh(new THREE.TorusGeometry(.0655,.004,4,24),'#3a3a3a',deskMic,0,.295+i*.032,0);grille.rotation.x=Math.PI/2;}
+  line(studio,[[-.05,1.45,.23],[.15,1.45,.13],[.48,1.45,.16],[.61,1.46,.2]],'#2a2a2a',.008);
   // Headphones hang from a small wall hook beside the recording desk.
   const headphones=group(room,4.03,2.00,-3.22,'studio');headphones.name='Wall-mounted headphones';
   box(headphones,0,.19,-.045,.13,.19,.035,'#cbb594',.016);
   const hook=cyl(headphones,0,.19,.015,.019,.019,.12,'#b8a17f',12);hook.rotation.x=Math.PI/2;
   sphere(headphones,0,.19,.076,.029,.029,.018,'#ceba94');
-  mesh(new THREE.TorusGeometry(.19,.025,8,32,Math.PI),'#706b5a',headphones,0,0,.09);
+  mesh(new THREE.TorusGeometry(.19,.025,8,32,Math.PI),'#1a1a1a',headphones,0,0,.09);
   for(const x of [-.19,.19]){
-    box(headphones,x,-.025,.09,.027,.09,.04,'#8fa9ba',.008);
-    box(headphones,x,-.11,.09,.09,.18,.12,'#4f677b',.034);
-    box(headphones,x*.81,-.11,.09,.038,.145,.095,'#b1b59b',.016);
+    box(headphones,x,-.025,.09,.027,.09,.04,'#222',.008);
+    box(headphones,x,-.11,.09,.09,.18,.12,'#1a1a1a',.034);
+    box(headphones,x*.81,-.11,.09,.038,.145,.095,'#2a2a2a',.016);
   }
   // Small rounded studio stool.
   const stool=group(room,2.65,FLOOR,-.81);

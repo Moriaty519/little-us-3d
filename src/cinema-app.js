@@ -10,7 +10,7 @@ export function createCinemaApp({compressPhoto,onOpen,onClose,onExport,onImport,
   const examples=albumSampleRecords(),samplePhotos=[examples[0].photos[0],examples[2].photos[0],examples[3].photos[0],examples[0].photos[2],examples[0].photos[1],examples[2].photos[1]].map((p,i)=>({id:'cinema-sample-'+i,src:p.src,sample:i}));
   let record=null,draft=null,loaded=false,opened=false,view=null,index=0,playing=false,moving=false,muted=false,audio=null,audioSrc=null,timer=0,nextAt=0,toastTimer=0,generation=0,dirty=false,processing=false,saving=false,displayVersion=0,openVersion=0,renderedPlay=null,renderedMute=null;
   const icon=name=>{const paths={play:'<path d="m7 4 9 6-9 6Z"/>',pause:'<path d="M6 4v12M14 4v12"/>',sound:'<path d="M3 8h3l5-4v12l-5-4H3ZM15 6a6 6 0 0 1 0 8"/>',mute:'<path d="M3 8h3l5-4v12l-5-4H3ZM14 7l4 6M18 7l-4 6"/>'};return `<svg viewBox="0 0 20 20" aria-hidden="true"${name==='play'?' style="fill:currentColor;stroke:none"':''}>${paths[name]}</svg>`;};
-  function toast(message){el('cinema-toast').textContent=message;el('cinema-toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el('cinema-toast').classList.remove('show'),3500);}
+  function toast(message){el('cinema-toast').textContent=message;el('cinema-toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el('cinema-toast').classList.remove('show'),1600);}
   function config(){return record||{photos:[],music:null,sampleIds:allowSamples?[0,1,2,3,4,5]:[]};}
   function photosFor(value=config()){return value.photos.length?value.photos:value.sampleIds.map(i=>samplePhotos[i]);}
   async function syncCover(){try{await onCoverChange(photosFor()[0]?.src||null);}catch(reason){console.warn('Projection cover failed to load',reason);}}
@@ -149,6 +149,25 @@ export function createCinemaApp({compressPhoto,onOpen,onClose,onExport,onImport,
     catch(reason){error(reason.name==='QuotaExceededError'?'存储空间不足，请先备份并整理照片。':reason.message||'保存失败，请重试。');}
     finally{saving=false;el('cinema-form').inert=false;el('cinema-save').disabled=false;sync();}
   };
+
+  function lightboxOpen(at=index){
+    const list=photosFor();if(!list.length)return;
+    index=Math.max(0,Math.min(list.length-1,at));
+    const photo=list[index];
+    el('cinema-lightbox-image').src=photo.src;
+    el('cinema-lightbox-image').alt=`放映第 ${index+1} 张照片`;
+    el('cinema-lightbox-title').textContent=photo.sample!==undefined?'占位图':`第 ${index+1} 张`;
+    el('cinema-lightbox-index').textContent=`${index+1} / ${list.length}`;
+    el('cinema-lightbox-prev').disabled=list.length<2;
+    el('cinema-lightbox-next').disabled=list.length<2;
+    el('cinema-lightbox').showModal();
+  }
+  function lightboxStep(delta){
+    const list=photosFor();if(list.length<2)return;
+    index=((index+delta)%list.length+list.length)%list.length;
+    show(index,false);
+    lightboxOpen(index);
+  }
   async function open(updateURL=true){
     if(updateURL){location.hash=pageHash;return;}if(opened)return;
     const version=++openVersion;
@@ -160,10 +179,14 @@ export function createCinemaApp({compressPhoto,onOpen,onClose,onExport,onImport,
       if(opened&&version===openVersion)el('cinema-play').focus({preventScroll:true});
     }catch(reason){if(!opened||version!==openVersion)return;console.error(reason);el('cinema-loading').hidden=false;el('cinema-loading').textContent='无法显示 3D 空间，请开启浏览器硬件加速后刷新。';}
   }
-  async function close(updateURL=true){if(!opened)return true;if(editor.open&&!await closeEditor())return false;openVersion++;pause();displayVersion++;moving=false;view?.setActive(false);opened=false;page.hidden=true;if(updateURL)history.replaceState(null,'',location.pathname+location.search);onClose();return true;}
+  async function close(updateURL=true){if(!opened)return true;if(editor.open&&!await closeEditor())return false;openVersion++;pause();displayVersion++;moving=false;el('cinema-lightbox')?.close();view?.setActive(false);opened=false;page.hidden=true;if(updateURL)history.replaceState(null,'',location.pathname+location.search);onClose();return true;}
   el('cinema-edit').onclick=el('cinema-empty-add').onclick=()=>openEditor();el('cinema-back').onclick=()=>close();el('cinema-play').onclick=()=>playing?pause():play();el('cinema-prev').onclick=()=>step(-1);el('cinema-next').onclick=()=>step(1);el('cinema-mute').onclick=()=>{muted=!muted;if(audio)audio.muted=muted;sync();};if(el('cinema-backup'))el('cinema-backup').onclick=onExport;if(el('cinema-import'))el('cinema-import').onclick=onImport;
-  document.addEventListener('keydown',event=>{if(!opened||modalOpen()||event.altKey||event.ctrlKey||event.metaKey)return;if(event.key==='ArrowLeft'){event.preventDefault();step(-1);}if(event.key==='ArrowRight'){event.preventDefault();step(1);}if(event.code==='Space'&&event.target.tagName!=='BUTTON'){event.preventDefault();playing?pause():play();}if(event.key==='Escape')close();});
-  let touch=null;el('cinema-scene').addEventListener('pointerdown',event=>{if(!swipePhotos)return;if(touch){touch=null;return;}if(event.isPrimary)touch={id:event.pointerId,x:event.clientX,y:event.clientY};});el('cinema-scene').addEventListener('pointercancel',()=>touch=null);el('cinema-scene').addEventListener('pointerup',event=>{const start=touch;touch=null;if(!start||start.id!==event.pointerId||!opened||modalOpen())return;const dx=event.clientX-start.x,dy=event.clientY-start.y;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)step(dx<0?1:-1);});
+  document.addEventListener('keydown',event=>{if(!opened||event.altKey||event.ctrlKey||event.metaKey)return;if(el('cinema-lightbox')?.open){if(event.key==='ArrowLeft'){event.preventDefault();lightboxStep(-1);}if(event.key==='ArrowRight'){event.preventDefault();lightboxStep(1);}return;}if(modalOpen())return;if(event.key==='ArrowLeft'){event.preventDefault();step(-1);}if(event.key==='ArrowRight'){event.preventDefault();step(1);}if(event.code==='Space'&&event.target.tagName!=='BUTTON'){event.preventDefault();playing?pause():play();}if(event.key==='Escape')close();});
+  let touch=null;el('cinema-scene').addEventListener('pointerdown',event=>{if(touch){touch=null;return;}if(event.isPrimary)touch={id:event.pointerId,x:event.clientX,y:event.clientY};});el('cinema-scene').addEventListener('pointercancel',()=>touch=null);el('cinema-scene').addEventListener('pointerup',event=>{const start=touch;touch=null;if(!start||start.id!==event.pointerId||!opened||modalOpen()||el('cinema-lightbox')?.open)return;const dx=event.clientX-start.x,dy=event.clientY-start.y;if(swipePhotos&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5){step(dx<0?1:-1);return;}if(Math.abs(dx)<12&&Math.abs(dy)<12)lightboxOpen(index);});
+  el('cinema-lightbox-close').onclick=()=>el('cinema-lightbox').close();
+  el('cinema-lightbox-prev').onclick=()=>lightboxStep(-1);
+  el('cinema-lightbox-next').onclick=()=>lightboxStep(1);
+  el('cinema-lightbox').addEventListener('click',event=>{if(event.target===el('cinema-lightbox'))el('cinema-lightbox').close();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&opened)pause();});window.addEventListener('beforeunload',event=>{if(dirty||saving){event.preventDefault();event.returnValue='';}});
   const ready=loadRecord().then(async value=>{record=value;loaded=true;setMusic();dots();sync();await syncCover();}).catch(reason=>{console.error(reason);toast('浏览器存储不可用，放映照片暂时无法保存。');syncCover();});
   sync();return {open,close,ready,toast,openEditor,togglePlay:()=>playing?pause():play(),step,fit:()=>view?.fit(),isOpen:()=>opened,isReady:()=>loaded,isWorking:()=>processing||saving,getRecord:()=>record,prepareImport:async()=>{pause();return !editor.open||await closeEditor();},checkMusic:async value=>{if(value?.music)await checkAudio(value.music.src);},replaceRecord:async value=>{pause();record=value;index=0;setMusic();dots();await Promise.all([syncCover(),opened?show(0):Promise.resolve()]);sync();}};

@@ -17,29 +17,31 @@ const smooth=p=>{const value=clamp(p,0,1);return value*value*(3-2*value);};
 
 export function createTravelScene(container,onSelect,onFocusChange=()=>{}){
   const scene=new THREE.Scene();
-  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  const mobile=()=>matchMedia('(max-width:700px)').matches||(navigator.maxTouchPoints>1&&matchMedia('(pointer:coarse)').matches);
+  const lowPower=()=>mobile()||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:lowPower()?'low-power':'default'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0,0);
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled=!lowPower();renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.domElement.setAttribute('aria-label','挂在墙上的中国足迹地图，点击已有足迹的城市查看照片');
   container.prepend(renderer.domElement);
   const labels=document.createElement('div');labels.className='travel-labels';container.append(labels);
-  const leaders=document.createElementNS('http://www.w3.org/2000/svg','svg');leaders.classList.add('travel-label-leaders');leaders.setAttribute('aria-hidden','true');labels.append(leaders);
 
   const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,200);camera.up.set(0,1,0);
-  scene.add(new THREE.HemisphereLight('#fff6de','#a6a78c',1.72));
-  const sun=new THREE.DirectionalLight('#fff1cf',2.5);sun.position.set(-5,15,11);sun.castShadow=true;
-  sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;
-  sun.shadow.normalBias=.03;sun.shadow.bias=-.0003;scene.add(sun);
+  scene.add(new THREE.HemisphereLight('#fff6de','#a6a78c',lowPower()?1.95:1.72));
+  const sun=new THREE.DirectionalLight('#fff1cf',lowPower()?2.1:2.5);sun.position.set(-5,15,11);sun.castShadow=!lowPower();
+  if(!lowPower()){sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-14;sun.shadow.camera.right=14;sun.shadow.camera.top=14;sun.shadow.camera.bottom=-14;sun.shadow.normalBias=.03;sun.shadow.bias=-.0003;}
+  scene.add(sun);
   const fill=new THREE.DirectionalLight('#e7f1df',.55);fill.position.set(6,8,-4);scene.add(fill);
 
   // A soft vertical wall sits behind the framed map. It fades away when the
   // map lies down and the wall map becomes a tabletop diorama.
   const backdrop=new THREE.Group();scene.add(backdrop);
   const wallMaterial=new THREE.MeshStandardMaterial({color:'#ece4d4',roughness:.92,transparent:true,opacity:1});
-  const wallPlane=new THREE.Mesh(new THREE.PlaneGeometry(28,18),wallMaterial);wallPlane.position.set(0,MAP_CENTER_Y,-1.15);wallPlane.receiveShadow=true;backdrop.add(wallPlane);
+  const wallPlane=new THREE.Mesh(new THREE.PlaneGeometry(28,18),wallMaterial);wallPlane.position.set(0,MAP_CENTER_Y,-1.15);wallPlane.receiveShadow=!lowPower();backdrop.add(wallPlane);
   const lineMaterial=new THREE.MeshStandardMaterial({color:'#dccfbc',roughness:.9,transparent:true,opacity:.55});
-  for(let x=-14;x<=14;x+=.55){const line=new THREE.Mesh(new THREE.BoxGeometry(.012,18,.015),lineMaterial);line.position.set(x,MAP_CENTER_Y,-1.13);backdrop.add(line);}
+  // Desktop keeps the subtle wall grooves; phones skip the dozens of thin meshes.
+  if(!lowPower()){for(let x=-14;x<=14;x+=.55){const line=new THREE.Mesh(new THREE.BoxGeometry(.012,18,.015),lineMaterial);line.position.set(x,MAP_CENTER_Y,-1.13);backdrop.add(line);}}
   wallMaterial.userData.baseOpacity=1;lineMaterial.userData.baseOpacity=.55;
 
   const mapRoot=new THREE.Group();mapRoot.position.set(0,MAP_CENTER_Y,0);mapRoot.scale.setScalar(MAP_SCALE);scene.add(mapRoot);
@@ -51,7 +53,8 @@ export function createTravelScene(container,onSelect,onFocusChange=()=>{}){
 
   const markers=new THREE.Group();model.group.add(markers);
   const markerScale=.7*.13;
-  const globeGeo=new THREE.SphereGeometry(.085,16,12),stemGeo=new THREE.CylinderGeometry(.018,.025,.27,10),baseGeo=new THREE.CylinderGeometry(.09,.105,.024,16);
+  const markerDetail=lowPower()?8:16;
+  const globeGeo=new THREE.SphereGeometry(.085,markerDetail,Math.max(6,markerDetail-4)),stemGeo=new THREE.CylinderGeometry(.018,.025,.27,Math.max(6,markerDetail-6)),baseGeo=new THREE.CylinderGeometry(.09,.105,.024,Math.max(8,markerDetail-4));
   const lightMat=new THREE.MeshStandardMaterial({color:'#f3dda0',emissive:'#d2ab4c',emissiveIntensity:.6,roughness:.45});
   const landmarkMat=new THREE.MeshStandardMaterial({color:'#e7a66b',emissive:'#c7783e',emissiveIntensity:.35,roughness:.4});
   const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=64;
@@ -59,15 +62,15 @@ export function createTravelScene(container,onSelect,onFocusChange=()=>{}){
   const glowGeo=new THREE.PlaneGeometry(.6*.13,.6*.13),glowMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(glowCanvas),transparent:true,depthWrite:false,toneMapped:false});
   const ringMarker=makeRing(model.group);ringMarker.visible=false;
   let counts=new Map(),selected=null,preview=null,hovered=null,focused=null,labelEntries=[],active=true,last=0,labelsDirty=true,measureLabels=true,sceneDirty=true;
-  let userZoom=1,panX=0,panY=0,focusProgress=0,focusFrom=0,focusTarget=0,focusAnimating=false,focusStart=0,focusMode=false,focusAzimuth=0,focusElevation=.42,focusZoom=1,islandVisible=false;
+  let userZoom=1.22,panX=0,panY=0,focusProgress=0,focusFrom=0,focusTarget=0,focusAnimating=false,focusStart=0,focusMode=false,focusAzimuth=0,focusElevation=.42,focusZoom=1,islandVisible=false;
   let panning=null,pinch=null,orbit=null;const pointers=new Map();
 
-  function makeRing(parent){const mesh=new THREE.Mesh(new THREE.TorusGeometry(.20*.13,.011*.13,6,48),new THREE.MeshBasicMaterial({color:'#cbae65',toneMapped:false}));mesh.castShadow=false;parent.add(mesh);return mesh;}
-  function marker(parent,x,y,color){const g=new THREE.Group();g.position.set(x,y,0);parent.add(g);const pin=new THREE.Group();pin.scale.setScalar(markerScale);pin.rotation.x=Math.PI/2;g.add(pin);addMesh(pin,baseGeo,'#b69d5d',0,.015,0);addMesh(pin,stemGeo,'#b09b64',0,.15,0);addMesh(pin,globeGeo,color,0,.335,0);const glow=addMesh(g,glowGeo,glowMat,0,0,.001);glow.castShadow=false;return g;}
-  function addMesh(parent,geometry,material,x=0,y=0,z=0){const mesh=new THREE.Mesh(geometry,typeof material==='string'?new THREE.MeshStandardMaterial({color:material,roughness:.88}):material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);return mesh;}
+  function makeRing(parent){const mesh=new THREE.Mesh(new THREE.TorusGeometry(.20*.13,.011*.13,6,lowPower()?24:48),new THREE.MeshBasicMaterial({color:'#cbae65',toneMapped:false}));mesh.castShadow=false;parent.add(mesh);return mesh;}
+  function marker(parent,x,y,color){const g=new THREE.Group();g.position.set(x,y,0);parent.add(g);const pin=new THREE.Group();pin.scale.setScalar(markerScale);pin.rotation.x=Math.PI/2;g.add(pin);addMesh(pin,baseGeo,'#b69d5d',0,.015,0);addMesh(pin,stemGeo,'#b09b64',0,.15,0);addMesh(pin,globeGeo,color,0,.335,0);if(!lowPower()){const glow=addMesh(g,glowGeo,glowMat,0,0,.001);glow.castShadow=false;}return g;}
+  function addMesh(parent,geometry,material,x=0,y=0,z=0){const mesh=new THREE.Mesh(geometry,typeof material==='string'?new THREE.MeshStandardMaterial({color:material,roughness:.88}):material);mesh.position.set(x,y,z);mesh.castShadow=!lowPower();mesh.receiveShadow=!lowPower();parent.add(mesh);return mesh;}
 
   function rebuild(){
-    sceneDirty=true;labelsDirty=true;measureLabels=true;hovered=null;markers.clear();labels.replaceChildren(leaders);leaders.replaceChildren();labelEntries=[];
+    sceneDirty=true;labelsDirty=true;measureLabels=true;hovered=null;markers.clear();labels.replaceChildren();labelEntries=[];
     const displayed=new Map(counts);
     if(!displayed.has(QINGDAO_ID))displayed.set(QINGDAO_ID,0);
     for(const id of MODEL_CITY_IDS)if(!displayed.has(id))displayed.set(id,0);
@@ -81,10 +84,9 @@ export function createTravelScene(container,onSelect,onFocusChange=()=>{}){
       button.setAttribute('aria-label',count?`${cityName(city)}，点击查看照片`:`${cityName(city)}，还未上传照片`);
       button.disabled=!count&&!landmark;button.onclick=()=>onSelect(id);labels.append(button);button.dataset.cityId=id;
       button.onfocus=()=>{focused=id;labelsDirty=true;};button.onblur=()=>{focused=null;labelsDirty=true;};
-      const line=document.createElementNS('http://www.w3.org/2000/svg','line');leaders.append(line);
-      labelEntries.push({id,count,landmark,button,line,local,world:model.group.localToWorld(local.clone())});
+      labelEntries.push({id,count,landmark,button,local,world:model.group.localToWorld(local.clone())});
     }
-    select(selected);renderer.shadowMap.needsUpdate=true;
+    select(selected);if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
   }
   function select(id){sceneDirty=true;selected=id;const city=CITY_BY_ID.get(id);ringMarker.visible=!!city&&focusProgress<.02;if(city)ringMarker.position.copy(model.point(city.lon,city.lat,.007));for(const entry of labelEntries)entry.button.classList.toggle('selected',entry.id===id);}
   function setRecords(records){counts=new Map();for(const r of records)counts.set(r.cityId,(counts.get(r.cityId)||0)+1);rebuild();}
@@ -94,7 +96,7 @@ export function createTravelScene(container,onSelect,onFocusChange=()=>{}){
     const aspect=w/h,safeHeight=Math.max(220,h-170);
     // Keep the whole wall map visible, clear of the topbar/footer and never
     // cropped on portrait or short landscape screens.
-    return Math.max(MAP_HEIGHT*1.28,MAP_WIDTH/aspect*1.08,MAP_HEIGHT*h/safeHeight);
+    return Math.max(MAP_HEIGHT*1.05,MAP_WIDTH/aspect*.92,MAP_HEIGHT*h/safeHeight);
   }
   function focusViewHeight(w,h){
     const aspect=w/h;
@@ -221,7 +223,7 @@ export function createTravelScene(container,onSelect,onFocusChange=()=>{}){
       }
       applyCamera();sceneDirty=true;renderer.shadowMap.needsUpdate=true;
     }
-    if(time-last<30)return;last=time;
+    if(time-last<(lowPower()?48:30))return;last=time;
     if(sceneDirty){renderer.render(scene,camera);sceneDirty=false;}
     if(labelsDirty&&focusProgress<.01){layoutLabels();labelsDirty=false;}
   }
@@ -245,15 +247,19 @@ export function createTravelScene(container,onSelect,onFocusChange=()=>{}){
       e.world=model.group.localToWorld(e.local.clone());
       const p=e.world.clone().project(camera);e.x=(p.x+1)*w/2;e.y=(1-p.y)*h/2;
       e.button.dataset.pinX=e.x.toFixed(2);e.button.dataset.pinY=e.y.toFixed(2);
-      return {...e,x:p.z>=-1&&p.z<=1?e.x:NaN,preferred:e.placement?{x:e.x+e.placement.x,y:e.y+e.placement.y}:null,priority:e.id===focused||e.id===hovered?3:e.id===preview?2:e.id===selected?1:0};
+      return {...e,x:p.z>=-1&&p.z<=1?e.x:NaN,priority:e.id===focused||e.id===hovered?3:e.id===preview?2:e.id===selected?1:0};
     });
-    const placements=new Map(layoutTravelLabels(items,{bounds,obstacles,maxOffset:w<=700?24:44}).map(p=>[p.id,p]));
+    const placements=new Map(layoutTravelLabels(items,{bounds,obstacles}).map(p=>[p.id,p]));
     for(const e of labelEntries){
-      const p=placements.get(e.id);e.button.hidden=!p;e.button.style.visibility='';e.line.style.display=p?.leader?'':'none';
+      const p=placements.get(e.id);
+      e.button.style.visibility='';
       e.button.classList.toggle('highlighted',e.id===hovered||e.id===focused);
-      e.placement=p?{x:p.x-e.x,y:p.y-e.y}:null;
-      if(!p)continue;e.button.style.left=p.x+'px';e.button.style.top=p.y+'px';
-      for(const [key,value] of Object.entries({x1:p.start.x,y1:p.start.y,x2:p.end.x,y2:p.end.y}))e.line.setAttribute(key,value);
+      // Hide only when the pin is off the map / behind the camera — never for density.
+      if(!p){e.button.hidden=true;e.button.removeAttribute('data-slot');continue;}
+      e.button.hidden=false;
+      e.button.dataset.slot=p.slot;
+      e.button.style.left=p.pinX+'px';
+      e.button.style.top=p.pinY+'px';
     }
   }
 
@@ -287,13 +293,21 @@ export function createTravelScene(container,onSelect,onFocusChange=()=>{}){
     renderer.shadowMap.needsUpdate=true;sceneDirty=true;
   }
   function exitDiorama(){
-    if(focusTarget===0&&!focusAnimating)return;
+    // Restore map chrome immediately so「返回小屋」is clickable again; the
+    // camera can keep easing back without blocking the topbar.
+    if(focusTarget===0&&!focusAnimating){
+      hideIsland();
+      focusMode=false;
+      onFocusChange(false);
+      return;
+    }
     hideIsland();
     focusFrom=focusProgress;focusTarget=0;focusStart=performance.now();focusAnimating=true;focusMode=false;orbit=null;
+    onFocusChange(false);
     renderer.shadowMap.needsUpdate=true;sceneDirty=true;
   }
   function zoom(factor){if(focusProgress>.01){island.zoom(factor);return;}userZoom=clamp(userZoom*factor,.65,2.5);applyCamera();sceneDirty=true;labelsDirty=true;}
-  function reset(){if(focusProgress>.01){island.resetView();return;}userZoom=1;panX=panY=0;applyCamera();sceneDirty=true;labelsDirty=true;}
+  function reset(){if(focusProgress>.01){island.resetView();return;}userZoom=1.22;panX=panY=0;applyCamera();sceneDirty=true;labelsDirty=true;}
   function setActive(value){
     active=value;
     if(value){
@@ -307,6 +321,6 @@ export function createTravelScene(container,onSelect,onFocusChange=()=>{}){
       tap.reset();panning=null;orbit=null;pointers.clear();pinch=null;onFocusChange(false);
     }
   }
-  return {setRecords,setPreview,select,setActive,fit,reset,zoom,mapBounds,focusCity,focusDiorama,exitDiorama,isFocused:()=>focusProgress>.01||focusMode,debug:()=>({focusProgress,focusTarget,zoom:userZoom,panX,panY,focusAzimuth,focusElevation,focusZoom})};
+  return {setRecords,setPreview,select,setActive,fit,reset,zoom,mapBounds,focusCity,focusDiorama,exitDiorama,isFocused:()=>focusTarget===1||focusMode,debug:()=>({focusProgress,focusTarget,zoom:userZoom,panX,panY,focusAzimuth,focusElevation,focusZoom})};
 
 }

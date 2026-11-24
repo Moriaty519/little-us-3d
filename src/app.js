@@ -81,7 +81,8 @@ function openForm(objectId='photos',record=null){
 }
 function formError(message){$('form-error').textContent=message;$('form-error').hidden=false;}
 async function compressPhoto(file){
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('请选择 JPG、PNG 或 WebP 照片。');
+  const okType=['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(file.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name||'');
+  if(!okType)throw new Error('请选择 JPG、PNG、WebP 或 HEIC 照片。');
   if(file.size>20*1024*1024)throw new Error('这张照片超过 20 MB，请选择小一些的照片。');
   const url=URL.createObjectURL(file),img=new Image();
   try{
@@ -97,7 +98,7 @@ async function compressPhoto(file){
     return dataUrl;
   }catch(error){
     if(error&&error.message&&!error.message.includes('无法读取'))throw error;
-    throw new Error('无法读取这张照片，请换一张 JPG、PNG 或 WebP 图片。');
+    throw new Error('无法读取这张照片。若是 HEIC，可先在系统里转成 JPG 再试。');
   }finally{URL.revokeObjectURL(url);}
 }
 $('memory-form').addEventListener('input',()=>memoryDirty=true);

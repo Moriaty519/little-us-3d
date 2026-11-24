@@ -57939,7 +57939,8 @@ function createQingdaoIsland(container){
     if(!w||!h)return;
     renderer.setSize(w,h,false);
     camera.aspect=w/h;camera.updateProjectionMatrix();
-    TARGET.x=w/h<.8?-2.0:.4;
+    // Portrait: look slightly +X so the island sits screen-center (negative x pushed it right).
+    TARGET.x=w/h<.8?3.0:.4;
     baseDistance=frameDistance(w,h);
     if(!buildStarted||buildDone)currentDistance=baseDistance;
     applyCamera();
@@ -58446,7 +58447,7 @@ function createQingdaoIsland(container){
     azimuth=.37;
     elevation=defaultElevation(aspect());
     zoom=1;
-    TARGET.x=aspect()<.8?-2.0:.4;
+    TARGET.x=aspect()<.8?3.0:.4;
     lastTick=0;
     fit();
     startBuild();
@@ -58456,10 +58457,12 @@ function createQingdaoIsland(container){
     if(!active)return;
     layer.classList.remove('visible');
     layer.setAttribute('aria-hidden','true');
+    // Drop hit-testing immediately so map topbar「返回小屋」is not blocked while fading.
+    layer.style.pointerEvents='none';
     status.classList.add('is-fading');
     renderer.domElement.style.cursor='default';
     clearTimeout(hideTimer);
-    hideTimer=setTimeout(()=>{active=false;cancelAnimationFrame(raf);raf=0;},700);
+    hideTimer=setTimeout(()=>{active=false;cancelAnimationFrame(raf);raf=0;layer.style.pointerEvents='';},700);
   }
   function setActive(value){
     if(value)return;

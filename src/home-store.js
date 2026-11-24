@@ -87,6 +87,6 @@ export function isMediaRef(value, kind='image'){
   if(value.startsWith('/media/') && value.length < 500)return true;
   if(kind === 'image')return value.length <= 6_000_000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value);
   if(kind === 'audio')return value.length <= 43_000_000 && /^data:audio\/[a-z0-9+-]+;base64,[A-Za-z0-9+/=]+$/.test(value);
-  if(kind === 'video')return /^data:video\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/.test(value);
+  if(kind === 'video')return value.length <= 16_000_000 && /^data:video\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+$/.test(value);
   return false;
 }

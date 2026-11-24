@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { cinemaContain,cinemaFilmOffsets } from './cinema-frame.js';
 
-// Both views use the same projection surface, including portrait-photo fill.
+// Fixed 3:2 projection surface; photos letterbox (contain) without stretch.
 export function createProjectionPlayer(renderer,onChange){
-  const canvas=document.createElement('canvas');canvas.width=1640;canvas.height=845;
+  const canvas=document.createElement('canvas');canvas.width=1536;canvas.height=1024;
   const W=canvas.width,H=canvas.height;
   const ctx=canvas.getContext('2d'),texture=new THREE.CanvasTexture(canvas);
   texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();
@@ -15,7 +15,7 @@ export function createProjectionPlayer(renderer,onChange){
     cache.set(src,task);if(cache.size>6)cache.delete(cache.keys().next().value);return task;
   }
   function drawImage(image,offset=0){
-    ctx.save();ctx.translate(offset,0);ctx.fillStyle='#f1ebd8';ctx.fillRect(0,0,W,H);
+    ctx.save();ctx.translate(offset,0);ctx.fillStyle='#f4efe3';ctx.fillRect(0,0,W,H);
     if(image){
       const r=cinemaContain(image.width,image.height,W,H);ctx.drawImage(image,r.x,r.y,r.width,r.height);
     }
