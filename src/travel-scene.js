@@ -85,7 +85,7 @@ export function createTravelScene(container,onSelect,onFocusChange=()=>{}){
       const button=document.createElement('button');button.className='travel-city-label';button.textContent=cityName(city)+(count||landmark?'':' · 待保存');
       button.setAttribute('aria-label',count?`${cityName(city)}，点击查看照片`:`${cityName(city)}，还未上传照片`);
       button.disabled=!count&&!landmark;button.onclick=()=>onSelect(id);labels.append(button);button.dataset.cityId=id;
-      button.onfocus=()=>{focused=id;labelsDirty=true;};button.onblur=()=>{focused=null;labelsDirty=true;};
+      button.onfocus=()=>{focused=id;paintLabelHighlight();};button.onblur=()=>{if(focused===id)focused=null;paintLabelHighlight();};
       labelEntries.push({id,count,landmark,button,local,world:model.group.localToWorld(local.clone())});
     }
     select(selected);if(renderer.shadowMap.enabled)renderer.shadowMap.needsUpdate=true;
@@ -176,7 +176,7 @@ export function createTravelScene(container,onSelect,onFocusChange=()=>{}){
     tap.move(e);movePan(e);
     if(e.buttons||e.pointerType==='touch')return;
     const id=e.target.closest?.('.travel-city-label')?.dataset.cityId||(e.target===renderer.domElement?hit(e):null);
-    if(id!==hovered){hovered=id;labelsDirty=true;}renderer.domElement.style.cursor=panning?.moved?'grabbing':id?'pointer':'grab';
+    if(id!==hovered){hovered=id;paintLabelHighlight();}renderer.domElement.style.cursor=panning?.moved?'grabbing':id?'pointer':'grab';
   });
   renderer.domElement.addEventListener('pointerup',e=>{
     pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;if(orbit?.id===e.pointerId)orbit=null;
@@ -184,7 +184,7 @@ export function createTravelScene(container,onSelect,onFocusChange=()=>{}){
     if(click&&!moved&&active&&focusProgress<.01)onSelect(hit(e));
   });
   renderer.domElement.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;if(orbit?.id===e.pointerId)orbit=null;tap.cancel(e);endPan(e);});
-  renderer.domElement.addEventListener('pointerleave',()=>{if(hovered){hovered=null;labelsDirty=true;}});
+  renderer.domElement.addEventListener('pointerleave',e=>{if(e.relatedTarget?.closest?.('.travel-city-label'))return;if(hovered){hovered=null;paintLabelHighlight();}});
   renderer.domElement.addEventListener('wheel',event=>{
     event.preventDefault();
     if(focusProgress>.01){focusZoom=clamp(focusZoom*(event.deltaY>0?1/1.1:1.1),.68,2.4);applyCamera();sceneDirty=true;return;}
@@ -231,6 +231,7 @@ export function createTravelScene(container,onSelect,onFocusChange=()=>{}){
   }
   requestAnimationFrame(render);
 
+  function paintLabelHighlight(){for(const e of labelEntries)e.button.classList.toggle('highlighted',e.id===hovered||e.id===focused);}
   function layoutLabels(){
 
     const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;
@@ -247,22 +248,23 @@ export function createTravelScene(container,onSelect,onFocusChange=()=>{}){
     const obstacles=obstacleElements.map(el=>{const r=el.getBoundingClientRect();return {x:r.left-stage.left-6,y:r.top-stage.top-6,width:r.width+12,height:r.height+12};});
     const items=labelEntries.map(e=>{
       e.world=model.group.localToWorld(e.local.clone());
-      const p=e.world.clone().project(camera);e.x=(p.x+1)*w/2;e.y=(1-p.y)*h/2;
+      const p=e.world.clone().project(camera);e.x=Math.round((p.x+1)*w/2);e.y=Math.round((1-p.y)*h/2);
       e.button.dataset.pinX=e.x.toFixed(2);e.button.dataset.pinY=e.y.toFixed(2);
-      return {...e,x:p.z>=-1&&p.z<=1?e.x:NaN,priority:e.id===focused||e.id===hovered?3:e.id===preview?2:e.id===selected?1:0};
+      return {...e,x:p.z>=-1&&p.z<=1?e.x:NaN,slot:e.button.dataset.slot||'',priority:e.id===preview?2:e.id===selected?1:0};
     });
     const placements=new Map(layoutTravelLabels(items,{bounds,obstacles}).map(p=>[p.id,p]));
     for(const e of labelEntries){
       const p=placements.get(e.id);
       e.button.style.visibility='';
-      e.button.classList.toggle('highlighted',e.id===hovered||e.id===focused);
       // Hide only when the pin is off the map / behind the camera — never for density.
       if(!p){e.button.hidden=true;e.button.removeAttribute('data-slot');continue;}
       e.button.hidden=false;
-      e.button.dataset.slot=p.slot;
-      e.button.style.left=p.pinX+'px';
-      e.button.style.top=p.pinY+'px';
+      if(e.button.dataset.slot!==p.slot)e.button.dataset.slot=p.slot;
+      const left=Math.round(p.pinX)+'px',top=Math.round(p.pinY)+'px';
+      if(e.button.style.left!==left)e.button.style.left=left;
+      if(e.button.style.top!==top)e.button.style.top=top;
     }
+    paintLabelHighlight();
   }
 
   function mapBounds(){

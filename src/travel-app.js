@@ -1,6 +1,10 @@
 import { createTravelScene } from './travel-scene.js';
 import { confirmAction,modalOpen } from './ui.js';
+import { detectHomeMode, homeUploadFile, isHomeMode, isMediaRef } from './home-store.js';
 import { CITY_BY_ID, cityName, findCities, journeyLoad, journeySave, journeyRemove, validJourneys } from './travel-storage.js';
+
+const VIDEO_EXT={mp4:'video/mp4',m4v:'video/x-m4v',webm:'video/webm',ogv:'video/ogg',ogg:'video/ogg',mov:'video/quicktime'};
+function isVideoSrc(src){return typeof src==='string'&&(src.startsWith('data:video/')||src.includes('/media/视频/')||/\.(mp4|m4v|webm|ogv|ogg|mov)(\?|$)/i.test(src));}
 
 const BACK_SVG='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6M6 10h12"/></svg>';
 export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onImport}){
@@ -12,6 +16,23 @@ export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onIm
   async function guard(){return !saving&&(!dirty||await confirmAction('放弃修改？','未保存的内容会丢失。'));}
   const sorted=list=>[...list].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
   function formError(message){el('journey-error').textContent=message;el('journey-error').hidden=false;}
+  function boardMedia(src){
+    if(!isVideoSrc(src)){const img=document.createElement('img');img.src=src;img.alt='';img.loading='lazy';return img;}
+    const video=document.createElement('video');video.src=src;video.muted=true;video.playsInline=true;video.preload='metadata';video.setAttribute('playsinline','');video.tabIndex=-1;return video;
+  }
+  async function readJourneyMedia(file){
+    const ext=(file.name||'').split('.').pop().toLowerCase();
+    const type=(file.type||VIDEO_EXT[ext]||'').split(';')[0].trim();
+    if(!type.startsWith('video/'))return compressPhoto(file);
+    await detectHomeMode();
+    if(!isHomeMode()&&file.size>11*1024*1024)throw new Error('这段视频超过 11 MB，浏览器里请选短一些的。');
+    if(isHomeMode()&&file.size>80*1024*1024)throw new Error('这段视频超过 80 MB，请选短一些的。');
+    let src;
+    if(isHomeMode())src=await homeUploadFile(file,'videos');
+    else src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('无法读取这个视频。'));reader.readAsDataURL(file);});
+    if(!isMediaRef(src,'video'))throw new Error('视频太大，无法保存。请换一段更短的 MP4 或 WebM。');
+    return src;
+  }
   function openDrawer(){
     if(!opened||focusActive)return;
     page.classList.add('drawer-open');overlay.hidden=false;sidebar.inert=false;sidebar.setAttribute('aria-hidden','false');
@@ -112,13 +133,14 @@ export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onIm
     if(boardLayer._title)boardLayer._title.textContent=cityName(city);
     const board=boardLayer._board;board.replaceChildren();
     if(!items.length){
-      const empty=document.createElement('p');empty.className='photo-board-empty';empty.textContent='还未上传照片';
+      const empty=document.createElement('p');empty.className='photo-board-empty';empty.textContent='还未上传照片或视频';
       empty.onclick=e=>e.stopPropagation();
       board.append(empty);
     }else items.forEach((item,index)=>{
       const card=document.createElement('div');card.className='board-card';
+      if(isVideoSrc(item.photo))card.classList.add('is-video');
       card.style.setProperty('--photo-rot',(((index%5)-2)*1.6)+'deg');
-      const img=document.createElement('img');img.src=item.photo;img.alt='';img.loading='lazy';card.append(img);
+      card.append(boardMedia(item.photo));
       card.draggable=true;
       card.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',String(index));e.dataTransfer.effectAllowed='move';card.classList.add('dragging');});
       card.addEventListener('dragend',()=>card.classList.remove('dragging'));
@@ -132,7 +154,59 @@ export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onIm
     boardLayer.classList.toggle('has-model',!!scene);
     if(boardLayer._model){boardLayer._model.hidden=!scene;if(scene)boardLayer._model.setAttribute('aria-label',`进入${scene.name}微缩场景`);}
     boardLayer.hidden=false;
+    layoutPhotoBoard(board,items.length);
     cityId=id;recordId=null;view?.select(id);
+  }
+  function layoutPhotoBoard(board,count){
+    const desktop=window.matchMedia('(min-width:701px)').matches;
+    if(!desktop||!count){
+      board.classList.remove('board-fit');
+      board.style.width='';board.style.height='';board.style.maxHeight='';board.style.padding='';
+      ['--board-gap','--board-cell','--board-row'].forEach(name=>board.style.removeProperty(name));
+      return;
+    }
+    const gap=14,padX=14,padTop=16,padBottom=28;
+    const boardW=Math.min(window.innerWidth-20,1720);
+    const boardH=Math.max(240,window.innerHeight-96);
+    const innerW=boardW-padX*2;
+    const innerH=boardH-padTop-padBottom-6;
+    const minW=112,minH=84;
+    const maxCols=Math.max(1,Math.min(count,Math.floor((innerW+gap)/(minW+gap))));
+    let best=null;
+    for(let cols=1;cols<=maxCols;cols++){
+      const rows=Math.ceil(count/cols);
+      const cellW=Math.floor((innerW-gap*(cols-1))/cols);
+      const cellH=Math.floor((innerH-gap*(rows-1))/rows);
+      if(cellW<minW||cellH<minH)continue;
+      const last=count%cols||cols;
+      const orphan=last===1&&cols>1?3:0;
+      const gaps=cols-last;
+      const aspect=cellW/cellH;
+      const score=orphan+Math.abs(Math.log(aspect/1.08))+gaps/cols*0.9+rows*0.04;
+      if(!best||score<best.score)best={cols,rows,cellW,cellH,score};
+    }
+    if(count===4){
+      const cols=2,rows=2;
+      const cellW=Math.floor((innerW-gap*(cols-1))/cols);
+      const cellH=Math.floor((innerH-gap*(rows-1))/rows);
+      if(cellW>=72&&cellH>=64)best={cols,rows,cellW,cellH};
+    }
+    if(!best){
+      const cols=maxCols;
+      const rows=Math.ceil(count/cols);
+      best={cols,rows,cellW:Math.max(72,Math.floor((innerW-gap*(cols-1))/cols)),cellH:Math.max(64,Math.floor((innerH-gap*(rows-1))/rows))};
+    }
+    best.cellW=Math.min(best.cellW,480);
+    best.cellH=Math.min(best.cellH,520);
+    const packed=best.cellW*best.cols+gap*(best.cols-1)+padX*2;
+    board.classList.add('board-fit');
+    board.style.width=(count===4?Math.min(boardW,packed):boardW)+'px';
+    board.style.height=boardH+'px';
+    board.style.maxHeight=boardH+'px';
+    board.style.padding=`${padTop}px ${padX}px ${padBottom}px`;
+    board.style.setProperty('--board-gap',gap+'px');
+    board.style.setProperty('--board-cell',best.cellW+'px');
+    board.style.setProperty('--board-row',best.cellH+'px');
   }
   async function reorderBoard(from,to){
     const items=boardLayer?._items||[];if(!items.length||from===to)return;
@@ -150,6 +224,7 @@ export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onIm
     }catch{toast('保存失败，请重试。');}
   }
   function closePhotoBoard(){if(!boardLayer)return;boardLayer.hidden=true;boardCity=null;cityId=null;view?.select(null);}
+  window.addEventListener('resize',()=>{if(boardLayer&&!boardLayer.hidden&&boardLayer._board)layoutPhotoBoard(boardLayer._board,boardLayer._items?.length||0);});
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&boardLayer&&!boardLayer.hidden)closePhotoBoard();});
 
   function update(refreshMap=true){if(refreshMap)view?.setRecords(records);}
@@ -166,25 +241,35 @@ export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onIm
   function showPhoto(record,index){
     const dialog=el('travel-lightbox');dialog._record=record;dialog._index=index;renderPhoto();dialog.showModal();
   }
-  function renderPhoto(){const dialog=el('travel-lightbox'),record=dialog._record,index=dialog._index;if(!record)return;el('travel-lightbox-title').textContent=record.title||`${cityName(CITY_BY_ID.get(record.cityId))} · ${record.date}`;el('travel-lightbox-image').src=record.photos[index];el('travel-lightbox-image').alt=`${el('travel-lightbox-title').textContent}，第 ${index+1} 张照片`;el('travel-photo-index').textContent=`${index+1} / ${record.photos.length}`;el('travel-photo-prev').disabled=index===0;el('travel-photo-next').disabled=index===record.photos.length-1;}
+  function stopLightboxVideo(){const video=el('travel-lightbox-video');if(!video)return;video.pause();video.removeAttribute('src');video.load();}
+  function renderPhoto(){
+    const dialog=el('travel-lightbox'),record=dialog._record,index=dialog._index;if(!record)return;
+    const src=record.photos[index],video=isVideoSrc(src),kind=video?'视频':'照片';
+    el('travel-lightbox-title').textContent=record.title||`${cityName(CITY_BY_ID.get(record.cityId))} · ${record.date}`;
+    const image=el('travel-lightbox-image'),player=el('travel-lightbox-video');
+    if(video){image.hidden=true;image.removeAttribute('src');player.hidden=false;player.src=src;player.play().catch(()=>{});}
+    else{stopLightboxVideo();player.hidden=true;image.hidden=false;image.src=src;image.alt=`${el('travel-lightbox-title').textContent}，第 ${index+1} 个${kind}`;}
+    el('travel-photo-index').textContent=`${index+1} / ${record.photos.length}`;el('travel-photo-prev').disabled=index===0;el('travel-photo-next').disabled=index===record.photos.length-1;
+  }
   function nextPhoto(delta){const dialog=el('travel-lightbox');dialog._index=Math.max(0,Math.min(dialog._record.photos.length-1,dialog._index+delta));renderPhoto();}
   function renderDetail(){
     const city=CITY_BY_ID.get(cityId);if(!city)return;
     const entries=sorted(records.filter(r=>r.cityId===cityId));el('travel-city-title').textContent=cityName(city);
-    const photoTotal=entries.reduce((n,r)=>n+((r.photos&&r.photos.length)||0),0);
-    el('travel-city-meta').textContent=`${city.province} · ${photoTotal} 张照片${isModelCity(cityId)?' · 微缩场景':''}`;
+    const media=entries.flatMap(r=>r.photos||[]);
+    const videoTotal=media.filter(isVideoSrc).length,photoTotal=media.length-videoTotal;
+    el('travel-city-meta').textContent=`${city.province} · ${[photoTotal?`${photoTotal} 张照片`:'',videoTotal?`${videoTotal} 段视频`:''].filter(Boolean).join(' · ')||'还没有内容'}${isModelCity(cityId)?' · 微缩场景':''}`;
     const detail=el('travel-record-detail'),list=el('travel-record-list');detail.replaceChildren();list.replaceChildren();
     if(!entries.length){make(detail,'p','这里还没有回忆。给这座城市留下一段我们的故事吧。','travel-empty');return;}
     const record=entries.find(r=>r.id===recordId)||entries[0];recordId=record.id;
     const article=make(detail,'article',undefined,'travel-record-detail');const date=make(article,'time',record.date.replaceAll('-','.'));date.dateTime=record.date;
     make(article,'h3',record.title||`${cityName(city)}的一次同行`);
-    if(record.photos.length){const cover=action(article,'',()=>showPhoto(record,0),'travel-record-cover');cover.setAttribute('aria-label','放大查看照片');const image=make(cover,'img');image.src=record.photos[0];image.alt=record.title||cityName(city);}
+    if(record.photos.length){const cover=action(article,'',()=>showPhoto(record,0),'travel-record-cover');cover.setAttribute('aria-label',isVideoSrc(record.photos[0])?'播放视频':'放大查看照片');cover.append(boardMedia(record.photos[0]));}
     if(record.note)make(article,'p',record.note,'travel-record-note');
-    if(record.photos.length){const strip=make(article,'div',undefined,'travel-photo-strip');record.photos.forEach((photo,index)=>{const button=action(strip,'',()=>showPhoto(record,index));button.setAttribute('aria-label',`查看第 ${index+1} 张照片`);const img=make(button,'img');img.src=photo;img.alt=`第 ${index+1} 张照片`;});}
+    if(record.photos.length){const strip=make(article,'div',undefined,'travel-photo-strip');record.photos.forEach((photo,index)=>{const video=isVideoSrc(photo);const button=action(strip,'',()=>showPhoto(record,index));button.setAttribute('aria-label',video?`播放第 ${index+1} 段视频`:`查看第 ${index+1} 张照片`);button.append(boardMedia(photo));});}
     const actions=make(article,'div',undefined,'travel-record-actions');action(actions,'编辑',()=>openForm(cityId,record));action(actions,'删除',()=>removeRecord(record));
   }
   async function removeRecord(record){
-    if(saving||!await confirmAction('删除足迹？',`“${record.title||record.date}”及照片将被删除。`,'删除','取消'))return;
+    if(saving||!await confirmAction('删除足迹？',`“${record.title||record.date}”及照片、视频将被删除。`,'删除','取消'))return;
     saving=true;
     try{await journeyRemove(record.id);records=records.filter(r=>r.id!==record.id);update();if(records.some(r=>r.cityId===cityId))renderDetail();else await showList(true);toast('已删除');}catch{toast('删除失败，请重试。');}finally{saving=false;}
   }
@@ -198,7 +283,7 @@ export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onIm
     for(const city of results){const option=action(list,city.province+' · '+cityName(city),()=>{chooseCity(city);el('journey-upload').focus();});option.setAttribute('role','option');option.tabIndex=-1;}
   }
   function todayDate(){return new Date().toLocaleDateString('sv-SE');}
-  function draftPreviews(){const list=el('journey-photo-previews');list.replaceChildren();draftPhotos.forEach((photo,index)=>{const figure=make(list,'figure');const img=make(figure,'img');img.src=photo;img.alt=`待保存照片 ${index+1}`;const remove=action(figure,'×',()=>{draftPhotos.splice(index,1);dirty=true;draftPreviews();});remove.setAttribute('aria-label',`移除第 ${index+1} 张待保存照片`);remove.disabled=processing;});}
+  function draftPreviews(){const list=el('journey-photo-previews');list.replaceChildren();draftPhotos.forEach((photo,index)=>{const figure=make(list,'figure');const video=isVideoSrc(photo);const media=video?make(figure,'video'):make(figure,'img');media.src=photo;if(video){media.muted=true;media.playsInline=true;media.preload='metadata';}else media.alt=`待保存照片 ${index+1}`;const remove=action(figure,'×',()=>{draftPhotos.splice(index,1);dirty=true;draftPreviews();});remove.setAttribute('aria-label',`移除第 ${index+1} 个${video?'视频':'照片'}`);remove.disabled=processing;});}
   async function openForm(id=null,record=null){
     if(!await guard())return;if(!loaded){toast('浏览器存储不可用或尚未准备好，请稍后重试。');return;}
     closePhotoBoard();resetForm();form.reset();cityId=null;editingId=record?.id||null;chosenCity=CITY_BY_ID.get(record?.cityId||id)||null;draftPhotos=[...(record?.photos||[])];
@@ -216,8 +301,8 @@ export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onIm
   el('journey-photos').onchange=async()=>{
     const files=[...el('journey-photos').files];if(!files.length)return;
     const gen=++generation,room=36-draftPhotos.length;processing=true;dirty=true;el('journey-save').disabled=true;el('journey-upload').disabled=true;el('journey-error').hidden=true;draftPreviews();
-    const errors=[];if(files.length>room)errors.push('每个城市最多 36 张照片，超出的照片未添加。');
-    for(const file of files.slice(0,room)){try{const photo=await compressPhoto(file);if(gen!==generation)return;draftPhotos.push(photo);}catch(error){errors.push(error.message);}}
+    const errors=[];if(files.length>room)errors.push('每个城市最多 36 个照片或视频，超出的未添加。');
+    for(const file of files.slice(0,room)){try{const photo=await readJourneyMedia(file);if(gen!==generation)return;draftPhotos.push(photo);}catch(error){errors.push(error.message);}}
     if(gen!==generation)return;processing=false;el('journey-save').disabled=false;el('journey-upload').disabled=false;el('journey-photos').value='';draftPreviews();if(errors.length)formError([...new Set(errors)].join(' '));
   };
   async function openCityEdit(id){
@@ -240,7 +325,7 @@ export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onIm
   form.onsubmit=async event=>{
     event.preventDefault();if(processing||saving||!loaded)return;el('journey-error').hidden=true;
     if(cityEditId){
-      if(!draftPhotos.length){formError('请至少保留一张照片。');return;}
+      if(!draftPhotos.length){formError('请至少保留一张照片或一段视频。');return;}
       const existing=records.filter(r=>r.cityId===cityEditId);
       const base=existing[0],now=new Date().toISOString();
       const record={id:base?.id||(globalThis.crypto?.randomUUID?.()||'journey-'+Date.now()+'-'+Math.random().toString(36).slice(2)),cityId:cityEditId,date:base?.date||todayDate(),title:'',note:'',photos:[...draftPhotos],createdAt:base?.createdAt||now,updatedAt:now};
@@ -257,7 +342,7 @@ export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onIm
     if(!chosenCity){const query=el('journey-city').value.trim(),exact=findCities(query).filter(c=>c.name===query||cityName(c)===query);if(exact.length===1)chooseCity(exact[0]);}
     if(!chosenCity){formError('请从城市列表中选择一个地点。');el('journey-city').focus();suggestions();return;}
     if(records.some(r=>r.cityId===chosenCity.id)){formError('该城市已有足迹，请从地图点开后编辑。');return;}
-    if(!draftPhotos.length){formError('请至少上传一张照片。');return;}
+    if(!draftPhotos.length){formError('请至少上传一张照片或一段视频。');return;}
     const now=new Date().toISOString();
     const record={id:globalThis.crypto?.randomUUID?.()||'journey-'+Date.now()+'-'+Math.random().toString(36).slice(2),cityId:chosenCity.id,date:todayDate(),title:'',note:'',photos:[...draftPhotos],createdAt:now,updatedAt:now};
     try{validJourneys([record]);saving=true;form.inert=true;el('journey-save').disabled=true;await journeySave(record);records.push(record);const savedCity=record.cityId;dirty=false;recordId=record.id;resetForm();update();closeDrawer();openPhotoBoard(savedCity);toast('已保存');}catch(error){formError(error.name==='QuotaExceededError'?'浏览器空间不足，请先导出备份，再整理一些照片。':error.message||'保存失败，请重试。');}finally{saving=false;form.inert=false;el('journey-save').disabled=false;}
@@ -312,7 +397,7 @@ export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onIm
   el('travel-focus-back').onclick=()=>{view?.exitDiorama();focusActive=false;page.classList.remove('travel-focused');focusBack.hidden=true;};
   if(el('travel-backup'))el('travel-backup').onclick=onExport;if(el('travel-import'))el('travel-import').onclick=onImport;
   el('travel-zoom-in').onclick=()=>view?.zoom(1.15);el('travel-zoom-out').onclick=()=>view?.zoom(1/1.15);el('travel-reset').onclick=()=>view?.reset();
-  el('travel-lightbox-close').onclick=()=>el('travel-lightbox').close();el('travel-photo-prev').onclick=()=>nextPhoto(-1);el('travel-photo-next').onclick=()=>nextPhoto(1);
+  el('travel-lightbox-close').onclick=()=>el('travel-lightbox').close();el('travel-lightbox').addEventListener('close',stopLightboxVideo);el('travel-photo-prev').onclick=()=>nextPhoto(-1);el('travel-photo-next').onclick=()=>nextPhoto(1);
   document.addEventListener('keydown',event=>{
     if(el('travel-lightbox').open){if(event.key==='ArrowLeft')nextPhoto(-1);if(event.key==='ArrowRight')nextPhoto(1);return;}
     if(view?.isFocused()){if(event.key==='Escape'){event.preventDefault();view.exitDiorama();}return;}

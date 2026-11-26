@@ -22,8 +22,11 @@ export function layoutTravelLabels(items,{bounds,obstacles=[],gap=1,pinGap=4}={}
   const results=[];
   for(const p of ordered){
     const {x,y,width:w,height:h}=p;
+    // Keep the slot already on screen when it still fits. Hover and subpixel
+    // camera noise must not flip a name to another side.
+    const slots=SLOTS.includes(p.slot)?[p.slot,...SLOTS.filter(slot=>slot!==p.slot)]:SLOTS;
     let chosen=null;
-    for(const slot of SLOTS){
+    for(const slot of slots){
       const r=labelRect(x,y,w,h,slot,pinGap);
       if(!inBounds(r))continue;
       if(obstacles.some(o=>overlaps(r,o,gap)))continue;
