@@ -20,7 +20,7 @@ export function createOpening({room,roomContainer,onComplete}){
     sequence++;phase='closed';root.hidden=true;root.classList.remove('opening-open','opening-unfolding','opening-entering');flight.hidden=true;
     room?.endOpening();room?.present(roomContainer,false);room?.setActive(true);el('app').inert=false;onComplete();
     el('app').classList.add('room-arriving');
-    if(!el('app').hidden)el('opening-replay').focus({preventScroll:true});
+    if(!el('app').hidden)el('opening-replay').blur();
   }
   async function openLetter(){
     if(phase!=='sealed')return;phase='opening';const token=++sequence;el('opening-seal').disabled=true;root.classList.add('opening-unfolding');
@@ -37,7 +37,7 @@ export function createOpening({room,roomContainer,onComplete}){
   function start(){
     if(phase==='opening'||phase==='entering')return;
     sequence++;phase='sealed';root.hidden=false;flight.hidden=true;root.classList.remove('opening-open','opening-unfolding','opening-entering');el('opening-seal').disabled=false;el('opening-letter').setAttribute('aria-hidden','true');el('app').inert=true;el('app').classList.remove('room-arriving');
-    room?.reset();room?.present(slot,true);room?.beginOpening();room?.setActive(true);layout();el('opening-seal').focus({preventScroll:true});
+    room?.reset();room?.present(slot,true);room?.beginOpening();room?.setActive(true);layout();el('opening-seal').blur();
   }
   slot.onclick=openLetter;el('opening-seal').onclick=openLetter;
   document.addEventListener('keydown',event=>{

@@ -114,7 +114,7 @@ export function createCinemaApp({compressPhoto,onOpen,onClose,onExport,onImport,
   async function closeEditor(){if(saving)return false;if(dirty&&!await confirmAction('放弃修改？','未保存的内容会丢失。'))return false;editor.close();return true;}
   editor.addEventListener('close',()=>{sorter.reset();generation++;dirty=false;processing=false;draft=null;el('cinema-files').value='';el('cinema-music-file').value='';});
   editor.addEventListener('cancel',event=>{event.preventDefault();closeEditor();});
-  el('cinema-editor-close').onclick=el('cinema-cancel').onclick=closeEditor;
+  el('cinema-editor-close').onclick=closeEditor;
   el('cinema-upload').onclick=()=>el('cinema-files').click();
   el('cinema-files').onchange=async()=>{
     const files=[...el('cinema-files').files];if(!files.length||!draft||processing)return;
@@ -171,11 +171,12 @@ export function createCinemaApp({compressPhoto,onOpen,onClose,onExport,onImport,
   async function open(updateURL=true){
     if(updateURL){location.hash=pageHash;return;}if(opened)return;
     const version=++openVersion;
-    opened=true;index=0;page.hidden=false;onOpen();dots();sync();await ready;if(!opened||version!==openVersion)return;
+    opened=true;page.hidden=false;onOpen();dots();sync();await ready;if(!opened||version!==openVersion)return;
     try{
       const [photos,albumPages]=await Promise.all([getRoomPhotos(),getAlbumPages()]);if(!opened||version!==openVersion)return;
       view||=sceneFactory(el('cinema-scene'));view.setActive(true);
-      await Promise.all([view.setPhotos(photos),view.setAlbumPages(albumPages),show(0)]);
+      const list=photosFor();if(list.length)index=((index%list.length)+list.length)%list.length;else index=0;
+      await Promise.all([view.setPhotos(photos),view.setAlbumPages(albumPages),show(index)]);
       if(opened&&version===openVersion)el('cinema-play').focus({preventScroll:true});
     }catch(reason){if(!opened||version!==openVersion)return;console.error(reason);el('cinema-loading').hidden=false;el('cinema-loading').textContent='无法显示 3D 空间，请开启浏览器硬件加速后刷新。';}
   }

@@ -1,5 +1,5 @@
-import { chinaMapLayout } from './china-map.js';
-import { ART, inkOutline, drawIllustratedMap } from './illustrated-room.js';
+import { chinaMapLayout,drawChinaMap } from './china-map.js';
+import { ART, inkOutline } from './illustrated-room.js';
 
 // Second-level pages of the illustrated preview: 足迹 (map), 朋友幕布 (screen)
 // and 相册 (photo wall). Content mirrors the real house pages, filled with
@@ -120,7 +120,7 @@ export function createIllustratedPages({room,notify=()=>{}}){
       if(Math.abs(w-size.w)<1)return;size={w,h};
       const dpr=Math.min(devicePixelRatio,2);canvas.width=w*dpr;canvas.height=h*dpr;
       Object.assign(inner.style,{width:w+'px',height:h+'px'});
-      const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);drawIllustratedMap(ctx,w,h);
+      const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);drawChinaMap(ctx,w,h);
       const {project}=chinaMapLayout(w,h);
       pins.innerHTML='';
       JOURNEYS.forEach(j=>{

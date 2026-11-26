@@ -53,9 +53,11 @@ export function createAlbumScene(container,{onPhoto,onSwipe,onState,onLayout,get
   function clear(){for(const item of entries.values())dispose(item);entries.clear();}
   function place(item,a,b=a,t=0){item.group.position.set(THREE.MathUtils.lerp(a.x,b.x,t),THREE.MathUtils.lerp(a.y,b.y,t),THREE.MathUtils.lerp(a.z,b.z,t));item.group.scale.setScalar(THREE.MathUtils.lerp(a.scale,b.scale,t));item.group.rotation.z=THREE.MathUtils.lerp(a.rotation,b.rotation,t);}
   function positionAt(i,at){return albumFoldLayout(i-at,{mobile,preview:editing});}
-  const isCover=()=>!editing&&!!pages[current]?.cover;
+  // Cover editing still shows the closed cover, face on. A story preview is an open spread.
+  const isCover=()=>!!pages[current]?.cover;
   function frame(open=isCover()?0:1){
-    const horizontal=editing?10.4:THREE.MathUtils.lerp(mobile?5.8:7,mobile?9.55:10.7,open),v=Math.max(editing?8.5:7.65,horizontal/aspect);
+    const spread=editing&&!isCover();
+    const horizontal=spread?10.4:THREE.MathUtils.lerp(mobile?5.8:7,mobile?9.55:10.7,open),v=Math.max(spread?8.5:7.65,horizontal/aspect);
     camera.left=-v*aspect/2;camera.right=v*aspect/2;camera.top=v/2;camera.bottom=-v/2;camera.updateProjectionMatrix();
     const pose=albumBookPose(open);contact.scale.x=pose.shadowScale;closedStack.position.x=pose.hingeX;
     if(onLayout&&!editing){

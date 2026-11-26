@@ -1,12 +1,13 @@
 import { createKtvApp } from './ktv-app.js';
 import { createOpening } from './opening.js';
 import { createRoom } from './scene.js';
-import { confirmAction,installDateSelects,modalOpen } from './ui.js';
+import { confirmAction,installDateSelect,modalOpen } from './ui.js';
 import { memoryLoad, memorySave, memoryRemove, validBackup, detectHomeMode, isHomeMode } from './storage.js';
 import { homeUploadDataUrl } from './home-store.js';
 import { createAlbumApp } from './album-app.js';
 import { createTravelApp } from './travel-app.js';
-import { validFullBackup, mergeRecords, saveFullBackup } from './travel-storage.js';
+import { validFullBackup, mergeRecords, saveFullBackup, CITY_BY_ID } from './travel-storage.js';
+import { TRAVEL_LANDMARK_IDS } from './travel-scene.js';
 import { createCinemaApp } from './cinema-app.js';
 import { mergeCinema } from './cinema-storage.js';
 import { createPageTransition } from './page-transition.js';
@@ -14,70 +15,73 @@ import { createBirdTour } from './bird-tour.js';
 
 // A fresh document always starts with the letter and the interactive home.
 if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+// Long-press on a phone should orbit or scroll, not open the copy callout.
+// Fields stay selectable so titles and stories can still be edited.
+// One rule for every control: a pointer click hides the focus ring and drops focus.
+// Tab and arrow keys leave keyboard focus rings in place. Text fields stay focused.
+const textField='input,textarea,select,[contenteditable="true"]';
+function setPointerFocus(on){document.documentElement.classList.toggle('using-pointer',on);}
+function blurTouched(control){
+  if(!control||control.matches(textField))return;
+  const drop=()=>{if(document.activeElement===control)control.blur();};
+  drop();setTimeout(drop,0);setTimeout(drop,120);
+}
+document.addEventListener('pointerdown',()=>setPointerFocus(true),true);
+document.addEventListener('touchstart',()=>setPointerFocus(true),{capture:true,passive:true});
+// A phone puts focus back on the button after the tap. Clear it again once that has happened.
+document.addEventListener('touchend',event=>{
+  const control=event.target instanceof Element&&event.target.closest('button,a,summary');
+  if(control)blurTouched(control);
+},{capture:true,passive:true});
+document.addEventListener('click',event=>{
+  if(!event.detail)return;
+  const control=event.target instanceof Element&&event.target.closest('button,a,summary');
+  if(control)blurTouched(control);
+});
+document.addEventListener('keydown',event=>{if(event.key==='Tab'||event.key.startsWith('Arrow'))setPointerFocus(false);},true);
+document.addEventListener('contextmenu',event=>{if(!event.target.closest('input,textarea,select,[contenteditable="true"]'))event.preventDefault();});
+document.addEventListener('selectstart',event=>{if(!event.target.closest('input,textarea,select,[contenteditable="true"]'))event.preventDefault();});
 
 const $=id=>document.getElementById(id);
-const ICONS={back:'<path d="m12 4-6 6 6 6M6 10h12"/>',map:'<path d="m2 5 5-2 6 2 5-2v14l-5 2-6-2-5 2ZM7 3v14M13 5v14"/>',search:'<circle cx="8" cy="8" r="5"/><path d="m12 12 5 5"/>',home:'<path d="m3 10 7-7 7 7v7H3z"/><path d="M8 17v-6h4v6"/>',box:'<rect x="3" y="4" width="14" height="13" rx="3"/><path d="M7 4V2h6v2M3 9h14M8 12h4"/>',plus:'<path d="M10 4v12M4 10h12"/>',minus:'<path d="M4 10h12"/>',close:'<path d="m5 5 10 10M15 5 5 15"/>',reset:'<path d="M4 7a7 7 0 1 1-1 6M4 3v4h4"/>',heart:'<path d="M10 17S2 12 2 7a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5-8 10-8 10Z"/>',music:'<path d="M8 14V4l8-2v10M8 7l8-2"/><ellipse cx="5" cy="15" rx="3" ry="2"/><ellipse cx="13" cy="13" rx="3" ry="2"/>',mic:'<rect x="7" y="2" width="6" height="11" rx="3"/><path d="M4 9v1a6 6 0 0 0 12 0V9M10 16v3M7 19h6"/>',film:'<rect x="2" y="3" width="16" height="12" rx="2"/><path d="m8 6 5 3-5 3ZM10 15v3M6 18h8"/>',bird:'<path d="M4 16c1-3 2-4 3-5V7a4 4 0 0 1 7-3l3 2-3 1c0 7-4 10-10 9Z"/><path d="M7 11c0 2 2 3 4 2M9 16v2M12 16v2"/><circle cx="11" cy="5" r=".6"/>',photo:'<rect x="2" y="3" width="16" height="14" rx="2"/><circle cx="7" cy="7" r="1.5"/><path d="m3 15 5-5 3 3 3-4 4 5"/>',move:'<path d="M10 2v16M2 10h16M7 5l3-3 3 3M7 15l3 3 3-3M5 7l-3 3 3 3M15 7l3 3-3 3"/>',arrow:'<path d="M3 10h14m-5-5 5 5-5 5"/>',vase:'<path d="M7 2h6M8 2v3c0 1.6-2 2.2-2 4.1v5c0 1.8 1.6 2.6 4 2.6s4-.8 4-2.6v-5C14 7.2 12 6.6 12 5V2M10 8.4c-1 .7-1.6 1.7-1.7 2.9"/>',download:'<path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/>',upload:'<path d="M10 13V2m-4 4 4-4 4 4M3 13v4h14v-4"/>'};
+const ICONS={mail:'<rect x="2" y="4" width="16" height="12" rx="2"/><path d="m3 5 7 6 7-6"/>',back:'<path d="m12 4-6 6 6 6M6 10h12"/>',map:'<path d="m2 5 5-2 6 2 5-2v14l-5 2-6-2-5 2ZM7 3v14M13 5v14"/>',search:'<circle cx="8" cy="8" r="5"/><path d="m12 12 5 5"/>',home:'<path d="m3 10 7-7 7 7v7H3z"/><path d="M8 17v-6h4v6"/>',box:'<rect x="3" y="4" width="14" height="13" rx="3"/><path d="M7 4V2h6v2M3 9h14M8 12h4"/>',plus:'<path d="M10 4v12M4 10h12"/>',minus:'<path d="M4 10h12"/>',close:'<path d="m5 5 10 10M15 5 5 15"/>',reset:'<path d="M4 7a7 7 0 1 1-1 6M4 3v4h4"/>',heart:'<path d="M10 17S2 12 2 7a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5-8 10-8 10Z"/>',music:'<path d="M8 14V4l8-2v10M8 7l8-2"/><ellipse cx="5" cy="15" rx="3" ry="2"/><ellipse cx="13" cy="13" rx="3" ry="2"/>',mic:'<rect x="7" y="2" width="6" height="11" rx="3"/><path d="M4 9v1a6 6 0 0 0 12 0V9M10 16v3M7 19h6"/>',film:'<rect x="2" y="3" width="16" height="12" rx="2"/><path d="m8 6 5 3-5 3ZM10 15v3M6 18h8"/>',bird:'<path d="M4 16c1-3 2-4 3-5V7a4 4 0 0 1 7-3l3 2-3 1c0 7-4 10-10 9Z"/><path d="M7 11c0 2 2 3 4 2M9 16v2M12 16v2"/><circle cx="11" cy="5" r=".6"/>',photo:'<rect x="2" y="3" width="16" height="14" rx="2"/><circle cx="7" cy="7" r="1.5"/><path d="m3 15 5-5 3 3 3-4 4 5"/>',move:'<path d="M10 2v16M2 10h16M7 5l3-3 3 3M7 15l3 3 3-3M5 7l-3 3 3 3M15 7l3 3-3 3"/>',arrow:'<path d="M3 10h14m-5-5 5 5-5 5"/>',vase:'<path d="M7 2h6M8 2v3c0 1.6-2 2.2-2 4.1v5c0 1.8 1.6 2.6 4 2.6s4-.8 4-2.6v-5C14 7.2 12 6.6 12 5V2M10 8.4c-1 .7-1.6 1.7-1.7 2.9"/>',moon:'<path d="M15.5 12.6A6.5 6.5 0 0 1 7.4 4.5a6.5 6.5 0 1 0 8.1 8.1Z"/>',sun:'<circle cx="10" cy="10" r="3.4"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/>',download:'<path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/>',upload:'<path d="M10 13V2m-4 4 4-4 4 4M3 13v4h14v-4"/>'};
 function icon(name){return '<svg viewBox="0 0 20 20" aria-hidden="true">'+(ICONS[name]||ICONS.heart)+'</svg>';}
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
-installDateSelects();
+installDateSelect('album-date');
+installDateSelect('memory-date');
 const OBJECTS={guitar:{name:'吉他',icon:'music'},studio:{name:'录音台',icon:'mic'},screen:{name:'幕布',icon:'film'},photos:{name:'照片墙',icon:'photo'},vase:{name:'花瓶',icon:'vase'},bird:{name:'小鸟屋',icon:'home'},sofa:{name:'沙发',icon:'heart'}};
-let albumRoomPages=[],memories=[],selectedId=null,roomView,birdTour,travelApp,albumApp,cinemaApp,ktvApp,openingApp,pageTransition,editingId=null,draftPhoto=null,photoTask=null,photoGeneration=0,storageReady=false,previousFocus=null,memoryDirty=false,memorySaving=false,importing=false;
+let albumRoomPages=[],memories=[],selectedId=null,roomView,birdTour,travelApp,albumApp,cinemaApp,ktvApp,openingApp,pageTransition,editingId=null,formObjectId=null,draftPhoto=null,photoTask=null,photoGeneration=0,storageReady=false,memoryDirty=false,memorySaving=false,importing=false;
+let nightChoice=false;try{nightChoice=localStorage.getItem('little-us-mood')==='night';}catch{}
 function localDate(){const now=new Date();return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;}
 let toastTimer;
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),4000);}
 function sortedMemories(){return [...memories].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));}
 function addText(parent,tag,text,className){const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;parent.append(el);return el;}
-function deleteMemory(record){
-  return async()=>{
-    if(memorySaving||!await confirmAction('删除回忆？',`“${record.title}”及照片将被删除。`,'删除','取消'))return;
-    memorySaving=true;
-    try{await memoryRemove(record.id);memories=memories.filter(m=>m.id!==record.id);await refreshMemories();toast('这段回忆已移除');}
-    catch{toast('删除失败，请重试。');}
-    finally{memorySaving=false;}
-  };
-}
+function objectMemory(objectId){return sortedMemories().find(record=>record.objectId===objectId)||null;}
 function renderObject(){
-  if(!selectedId)return;const object=OBJECTS[selectedId];
+  if(!selectedId)return;const object=OBJECTS[selectedId],record=objectMemory(selectedId);
   $('object-title').textContent=object.name;
-  $('object-memories').replaceChildren();const records=sortedMemories().filter(m=>m.objectId===selectedId);
-  if(!records.length){addText($('object-memories'),'div','暂无回忆','object-empty');return;}
-  for(const record of records){
-    const card=document.createElement('article');card.className='mini-card';
-    if(record.photo){const img=document.createElement('img');img.src=record.photo;img.alt=record.title;card.append(img);}
-    addText(card,'h3',record.title);addText(card,'time',record.date.replaceAll('-','.'));
-    if(record.note)addText(card,'p',record.note);
-    const actions=document.createElement('div');actions.className='card-actions';
-    const remove=addText(actions,'button','删除');remove.type='button';remove.setAttribute('aria-label','删除回忆：'+record.title);remove.onclick=deleteMemory(record);
-    card.append(actions);$('object-memories').append(card);
-  }
+  $('object-memories').replaceChildren();
+  $('object-add').hidden=!!record;
+  if(!record){addText($('object-memories'),'div','暂无回忆','object-empty');return;}
+  const card=document.createElement('article');card.className='object-memory';
+  if(record.photo){const img=document.createElement('img');img.src=record.photo;img.alt=record.title||object.name;card.append(img);}
+  const text=[record.title,record.note].filter(Boolean).join('\n');
+  if(text)addText(card,'p',text);
+  const edit=addText(card,'button','编辑');edit.type='button';edit.className='object-edit';edit.setAttribute('aria-label','编辑'+object.name+'的回忆');edit.onclick=()=>openForm(selectedId,record);
+  $('object-memories').append(card);
 }
-function selectObject(id,hit){if(pageTransition?.isActive())return;if(hit?.action==='bird-tour'){if(!birdTour?.isActive()){if(!$('memory-drawer').hidden||modalOpen())return;$('object-panel').hidden=true;birdTour?.start();}return;}birdTour?.cancel();const route={photos:'#album',map:'#map',screen:'#cinema',guitar:'#ktv'}[id];if(route){location.hash=route;return;}if(!OBJECTS[id])return;selectedId=id;roomView?.selectObject(id);renderObject();$('object-panel').hidden=false;$('close-object').focus({preventScroll:true});}
-function renderMemories(){
-  $('memory-count').textContent=memories.length;$('memory-list').replaceChildren();
-  if(!memories.length){const empty=document.createElement('div');empty.className='empty-memories';empty.innerHTML=icon('heart');addText(empty,'div','暂无回忆');$('memory-list').append(empty);}
-  for(const record of sortedMemories()){
-    const article=document.createElement('article');article.className='memory-card';
-    if(record.photo){const img=document.createElement('img');img.src=record.photo;img.alt=record.title;img.loading='lazy';article.append(img);}
-    const meta=document.createElement('div');meta.className='card-meta';const label=document.createElement('span');label.innerHTML=icon(OBJECTS[record.objectId].icon);label.append(document.createTextNode(OBJECTS[record.objectId].name));meta.append(label);addText(meta,'time',record.date.replaceAll('-','.'));article.append(meta);
-    addText(article,'h3',record.title);if(record.note)addText(article,'p',record.note);
-    const actions=document.createElement('div');actions.className='card-actions';
-    const edit=addText(actions,'button','编辑');edit.type='button';edit.setAttribute('aria-label','编辑回忆：'+record.title);edit.onclick=()=>openForm(record.objectId,record);
-    const remove=addText(actions,'button','删除');remove.type='button';remove.setAttribute('aria-label','删除回忆：'+record.title);remove.onclick=deleteMemory(record);
-    article.append(actions);$('memory-list').append(article);
-  }
-  renderObject();
-}
+function selectObject(id,hit){if(pageTransition?.isActive())return;if(hit?.action==='bird-tour'){if(!birdTour?.isActive()){if(modalOpen())return;$('object-panel').hidden=true;birdTour?.start();}return;}birdTour?.cancel();const route={photos:'#album',map:'#map',screen:'#cinema',guitar:'#ktv'}[id];if(route){location.hash=route;return;}if(!OBJECTS[id])return;selectedId=id;roomView?.selectObject(id);renderObject();$('object-panel').hidden=false;}
+function renderMemories(){renderObject();}
 async function refreshMemories(){renderMemories();try{await roomView?.setPhotos(memories);}catch(error){console.warn(error);toast('照片预览加载失败，请刷新。');}}
-function drawerBackgroundInert(value){for(const child of $('app').children){if(!['drawer-overlay','memory-drawer','memory-dialog','toast'].includes(child.id))child.inert=value;}}
-function openDrawer(){birdTour?.cancel();previousFocus=document.activeElement;$('drawer-overlay').hidden=false;$('memory-drawer').hidden=false;$('memory-drawer').setAttribute('role','dialog');$('memory-drawer').setAttribute('aria-modal','true');drawerBackgroundInert(true);$('close-drawer').focus();}
-function closeDrawer(){ $('drawer-overlay').hidden=true;$('memory-drawer').hidden=true;drawerBackgroundInert(false);previousFocus?.focus?.();}
 function showDraftPhoto(){ $('photo-preview').hidden=!draftPhoto;$('upload-placeholder').hidden=!!draftPhoto;$('remove-photo').hidden=!draftPhoto;if(draftPhoto)$('photo-preview').src=draftPhoto;else $('photo-preview').removeAttribute('src');}
-function openForm(objectId='photos',record=null){
+function openForm(objectId,record=null){
+  if(!objectId||!OBJECTS[objectId])return;
+  record=record||objectMemory(objectId);
   if(importing||memorySaving||$('memory-dialog').open)return;if(!storageReady){toast('本地存储尚未就绪。');return;}
-  birdTour?.cancel();photoGeneration++;photoTask=null;memoryDirty=false;$('memory-form').inert=false;editingId=record?.id||null;draftPhoto=record?.photo||null;$('memory-form').reset();
-  $('memory-date').value=record?.date||localDate();$('memory-object').value=objectId;
+  birdTour?.cancel();photoGeneration++;photoTask=null;memoryDirty=false;$('memory-form').inert=false;formObjectId=objectId;editingId=record?.id||null;draftPhoto=record?.photo||null;$('memory-form').reset();
+  $('memory-date').value=record?.date||localDate();
   $('memory-title').value=record?.title||'';$('memory-note').value=record?.note||'';
-  $('modal-title').textContent=record?'编辑回忆':'添加回忆';$('save-memory').disabled=false;$('save-memory').firstElementChild.textContent='保存';$('form-error').hidden=true;showDraftPhoto();$('memory-dialog').showModal();setTimeout(()=>$('memory-title').focus(),0);
+  $('modal-title').textContent=record?'编辑回忆':'添加回忆';$('delete-memory').hidden=!record;$('save-memory').disabled=false;$('save-memory').firstElementChild.textContent='保存';$('form-error').hidden=true;showDraftPhoto();memoryDirty=false;$('memory-dialog').showModal();setTimeout(()=>$('memory-title').focus(),0);
 }
 function formError(message){$('form-error').textContent=message;$('form-error').hidden=false;}
 async function compressPhoto(file){
@@ -113,24 +117,38 @@ $('memory-form').onsubmit=async e=>{
   try{
     if(photoTask&&await photoTask===null)return;
     if(generation!==photoGeneration||!$('memory-dialog').open)return;
-    const existing=memories.find(m=>m.id===editingId),now=new Date().toISOString();
+    const existing=memories.find(m=>m.id===editingId)||objectMemory(formObjectId),now=new Date().toISOString();
     if(!existing&&memories.length>=1000){formError('回忆已满，请先备份并整理。');return;}
-    const record={id:editingId||(globalThis.crypto?.randomUUID?.()||'memory-'+Date.now()+'-'+Math.random().toString(36).slice(2)),title,date:$('memory-date').value,note:$('memory-note').value.trim(),objectId:$('memory-object').value,photo:draftPhoto,createdAt:existing?.createdAt||now,updatedAt:now};
-    validBackup({format:'little-us-backup',version:1,memories:[record]});await memorySave(record);memories=memories.filter(m=>m.id!==record.id);memories.push(record);memoryDirty=false;$('memory-dialog').close();await refreshMemories();toast('已保存');
+    const record={id:existing?.id||(globalThis.crypto?.randomUUID?.()||'memory-'+Date.now()+'-'+Math.random().toString(36).slice(2)),title,date:$('memory-date').value,note:$('memory-note').value.trim(),objectId:formObjectId,photo:draftPhoto,createdAt:existing?.createdAt||now,updatedAt:now};
+    validBackup({format:'little-us-backup',version:1,memories:[record]});await memorySave(record);
+    const extras=memories.filter(m=>m.objectId===formObjectId&&m.id!==record.id);
+    for(const extra of extras)await memoryRemove(extra.id);
+    memories=memories.filter(m=>m.objectId!==formObjectId);memories.push(record);memoryDirty=false;$('memory-dialog').close();await refreshMemories();toast('已保存');
   }catch(error){formError(error.name==='QuotaExceededError'?'存储空间不足，请先备份并整理照片。':error.message||'保存失败，请重试。');}finally{memorySaving=false;$('memory-form').inert=false;$('save-memory').disabled=false;}
 };
 async function closeMemoryForm(){if(memorySaving)return false;if(memoryDirty&&!await confirmAction('放弃修改？','未保存的内容会丢失。'))return false;$('memory-dialog').close();return true;}
-$('memory-dialog').addEventListener('close',()=>{photoGeneration++;photoTask=null;memoryDirty=false;editingId=null;draftPhoto=null;});
+$('memory-dialog').addEventListener('close',()=>{photoGeneration++;photoTask=null;memoryDirty=false;editingId=null;formObjectId=null;draftPhoto=null;});
 $('memory-dialog').addEventListener('cancel',event=>{event.preventDefault();closeMemoryForm();});
 $('close-modal').onclick=closeMemoryForm;
+$('delete-memory').onclick=async()=>{
+  if(memorySaving||!formObjectId)return;
+  const name=OBJECTS[formObjectId]?.name||'这件物品';
+  if(!await confirmAction('删除回忆？',`${name}的照片和文字会被删除。`,'删除','取消'))return;
+  memorySaving=true;
+  try{
+    const ids=memories.filter(m=>m.objectId===formObjectId).map(m=>m.id);
+    for(const id of ids)await memoryRemove(id);
+    memories=memories.filter(m=>m.objectId!==formObjectId);
+    memoryDirty=false;$('memory-dialog').close();await refreshMemories();toast('这段回忆已移除');
+  }catch{toast('删除失败，请重试。');}
+  finally{memorySaving=false;}
+};
 window.addEventListener('beforeunload',event=>{if(memoryDirty||memorySaving){event.preventDefault();event.returnValue='';}});
-$('add-memory').onclick=()=>openForm('photos');$('drawer-add').onclick=()=>openForm('photos');$('object-add').onclick=()=>openForm(selectedId||'photos');
-$('memory-box').onclick=openDrawer;$('close-drawer').onclick=closeDrawer;$('drawer-overlay').onclick=closeDrawer;
-$('close-object').onclick=()=>{$('object-panel').hidden=true;roomView?.selectObject(null);$('home').focus({preventScroll:true});};
+$('object-add').onclick=()=>openForm(selectedId);
+$('close-object').onclick=()=>{$('object-panel').hidden=true;roomView?.selectObject(null);};
 document.addEventListener('keydown',e=>{
   if($('app').hidden||openingApp?.isActive()||modalOpen())return;
-  if(!$('memory-drawer').hidden){if(e.key==='Escape'){closeDrawer();return;}if(e.key==='Tab'){const focusable=[...$('memory-drawer').querySelectorAll('button:not([disabled])')];const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}
-  else if(e.key==='Escape'){$('object-panel').hidden=true;roomView?.selectObject(null);}
+  if(e.key==='Escape'){$('object-panel').hidden=true;roomView?.selectObject(null);}
 });
 function backupToast(message){if(ktvApp?.isOpen())ktvApp.toast(message);else if(cinemaApp?.isOpen())cinemaApp.toast(message);else if(albumApp?.isOpen())albumApp.toast(message);else if(travelApp?.isOpen())travelApp.toast(message);else toast(message);}
 async function exportAll(){
@@ -158,15 +176,17 @@ if($('backup-file'))$('backup-file').onchange=async()=>{
     await cinemaApp.checkMusic(incoming.cinema);await ktvApp.checkVideo(incoming.ktv);
     const mergedMemories=mergeRecords(memories,incoming.memories),mergedJourneys=mergeRecords(travelApp.getRecords(),incoming.journeys),mergedAlbums=mergeRecords(albumApp.getRecords(),incoming.albums);
     const mergedCinema=mergeCinema(cinemaApp.getRecord(),incoming.cinema),mergedKtv=mergeCinema(ktvApp.getRecord(),incoming.ktv);
-    await saveFullBackup(mergedMemories,mergedJourneys,mergedAlbums,mergedCinema,mergedKtv);memories=mergedMemories;travelApp.replaceRecords(mergedJourneys);albumApp.replaceRecords(mergedAlbums);await cinemaApp.replaceRecord(mergedCinema);await ktvApp.replaceRecord(mergedKtv);await refreshMemories();backupToast('备份已合并');
+    await saveFullBackup(mergedMemories,mergedJourneys,mergedAlbums,mergedCinema,mergedKtv);memories=mergedMemories;travelApp.replaceRecords(mergedJourneys);updateMapPins();albumApp.replaceRecords(mergedAlbums);await cinemaApp.replaceRecord(mergedCinema);await ktvApp.replaceRecord(mergedKtv);await refreshMemories();backupToast('备份已合并');
   }catch(error){backupToast(error instanceof SyntaxError?'这个文件不是有效的回忆备份。':error.message||'导入失败，请重试。');}
-  finally{importing=false;for(const id of ['app','travel-page','album-page','cinema-page','ktv-page'])$(id).inert=false;drawerBackgroundInert(!$('memory-drawer').hidden);$('backup-file').value='';routePage();}
+  finally{importing=false;for(const id of ['app','travel-page','album-page','cinema-page','ktv-page'])$(id).inert=false;$('backup-file').value='';routePage();}
 };
 
 try{
   roomView=createRoom($('scene'),selectObject);
   birdTour=createBirdTour({room:roomView,home:$('app')});
-  $('home').onclick=()=>roomView.reset();$('reset-view').onclick=()=>roomView.reset();$('zoom-in').onclick=()=>roomView.zoom(1.15);$('zoom-out').onclick=()=>roomView.zoom(1/1.15);
+  $('mood-toggle').onclick=()=>{nightChoice=!nightChoice;try{localStorage.setItem('little-us-mood',nightChoice?'night':'day');}catch{}showMood(nightChoice);};
+  showMood(nightChoice);
+  $('reset-view').onclick=()=>roomView.reset();
   $('loading').style.opacity='0';setTimeout(()=>$('loading').hidden=true,550);
 }catch(error){console.error(error);$('loading').classList.add('error');$('loading').querySelector('p').textContent='暂时无法显示 3D 小屋。请使用支持 WebGL 的 Chrome、Edge 或 Safari 浏览器，并开启硬件加速。';}
 const memoryReady=detectHomeMode().then(async home=>{
@@ -175,23 +195,36 @@ const memoryReady=detectHomeMode().then(async home=>{
     memories=validBackup({format:'little-us-backup',version:1,memories:records});
     storageReady=true;
     await refreshMemories();
-    if(home)toast('已连接小屋电脑，照片会保存在「小屋数据」文件夹');
   }catch(error){
     console.error(error);
     toast(home?'小屋数据读取失败，请查看电脑端服务是否在运行。':'浏览器存储不可用，回忆暂时无法保存。');
   }
 });
+// The room keeps the chosen mood; 朋友幕布 always screens at night and the
+// chosen mood returns once the cinema closes.
+function showMood(night){
+  roomView?.setNight(night);document.body.classList.toggle('room-night',night);
+  const button=$('mood-toggle');button.innerHTML=icon(night?'sun':'moon');button.setAttribute('aria-pressed',String(night));
+  button.setAttribute('aria-label',night?'切换到白天':'切换到夜晚');button.title=night?'白天':'夜晚';
+}
+// The wall map shows the same pins as the 足迹 page.
+function updateMapPins(){
+  if(!roomView||!travelApp?.isReady())return;
+  const ids=new Set([...TRAVEL_LANDMARK_IDS,...travelApp.getRecords().map(record=>record.cityId)]);
+  roomView.setMapPins([...ids].map(id=>CITY_BY_ID.get(id)).filter(Boolean).map(city=>[city.lon,city.lat]));
+}
 function hideRoomForPage(force=false){
   birdTour?.cancel();
-  $('object-panel').hidden=true;roomView?.selectObject(null);if(!$('memory-drawer').hidden)closeDrawer();
+  $('object-panel').hidden=true;roomView?.selectObject(null);
   if(!force&&pageTransition?.isActive())return;
   $('app').hidden=true;roomView?.setActive(false);
 }
 function restoreRoom(){
   if(pageTransition?.isActive()||openingApp?.isActive()||travelApp?.isOpen()||albumApp?.isOpen()||cinemaApp?.isOpen()||ktvApp?.isOpen())return;
-  $('app').hidden=false;roomView?.setActive(true);$('home').focus({preventScroll:true});
+  $('app').hidden=false;updateMapPins();roomView?.setActive(true);
 }
 travelApp=createTravelApp({compressPhoto,icon,onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
+travelApp.ready.then(updateMapPins);
 albumApp=createAlbumApp({compressPhoto,onCoverChange:(pages,coverPhoto)=>{albumRoomPages=pages;return roomView?.setAlbumPages(pages,coverPhoto);},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
 cinemaApp=createCinemaApp({compressPhoto,onCoverChange:src=>roomView?.setProjectionPhoto(src),getRoomPhotos:async()=>{await memoryReady;return memories;},getAlbumPages:async()=>{await albumApp.ready;return albumRoomPages;},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
 ktvApp=createKtvApp({onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
@@ -209,6 +242,7 @@ async function routePage(){
     if($('memory-dialog').open&&!await closeMemoryForm()){history.replaceState(null,'',location.pathname+location.search);return;}
     if(location.hash!=='#ktv'&&!await ktvApp.close(false)){history.replaceState(null,'','#ktv');return;}
     if(location.hash!=='#cinema'&&!await cinemaApp.close(false)){history.replaceState(null,'','#cinema');return;}
+    showMood(nightChoice);
     if(location.hash==='#album'){
       if(!await travelApp.close(false)){history.replaceState(null,'','#map');return;}
       await enterFeature(albumApp,'#album','photos','album-page','album-add');
@@ -241,7 +275,7 @@ document.addEventListener('keydown',event=>{
 openingApp=createOpening({room:roomView,roomContainer:$('scene'),onComplete:()=>{routePage();birdTour?.showCue();}});
 
 
-$('opening-replay').onclick=()=>{if(importing||memorySaving||modalOpen()||!$('memory-drawer').hidden)return;birdTour?.cancel();$('object-panel').hidden=true;roomView?.selectObject(null);openingApp.start();};
+$('opening-replay').onclick=()=>{if(importing||memorySaving||modalOpen())return;birdTour?.cancel();$('object-panel').hidden=true;roomView?.selectObject(null);openingApp.start();};
 
 // Keep auxiliary menus out of the way once an action has been selected.
 document.addEventListener('click',event=>{for(const menu of document.querySelectorAll('details[open]'))if(!menu.contains(event.target)||event.target.closest('button'))menu.open=false;});

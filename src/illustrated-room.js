@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from './assets/OrbitControls.js';
 import { RoundedBoxGeometry } from './assets/RoundedBoxGeometry.js';
-import { CHINA_REGIONS } from './china-map-data.js';
-import { chinaMapLayout } from './china-map.js';
+import { drawChinaMap } from './china-map.js';
 import { createBirdCharacter } from './bird-character.js';
 import { applyHandDrawnStyle } from './hand-drawn-style.js';
+import { createPegboardAlbum } from './pegboard-album.js';
 
 // The living room redrawn as a cozy isometric illustration. Only the layout of
 // the original room is kept; every object is rebuilt in the new style. Object
@@ -22,6 +22,7 @@ export const ROOM_LABELS={photos:'照片墙 · 相册',map:'中国地图 · 旅�
 
 // Small framed paintings and photo prints, drawn with a loose ink outline.
 export function inkOutline(ctx,W,H,width=5){ctx.strokeStyle=C.ink;ctx.lineWidth=width;ctx.globalAlpha=.75;ctx.strokeRect(width/2,width/2,W-width,H-width);ctx.globalAlpha=1;}
+const CARD_ART=['sea','couple','flowers','mountain','town','night'];
 export const ART={
   sea(ctx,W,H){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f4d9ad');g.addColorStop(.55,'#f0c592');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='#f39a5b';ctx.beginPath();ctx.arc(W*.62,H*.5,W*.13,0,Math.PI*2);ctx.fill();ctx.fillStyle='#6fa3b5';ctx.fillRect(0,H*.56,W,H);ctx.strokeStyle='#d9ecef';ctx.lineWidth=3;for(let y=H*.64;y<H;y+=H*.08){ctx.beginPath();ctx.moveTo(W*.15,y);ctx.lineTo(W*.55,y);ctx.stroke();}},
   mountain(ctx,W,H){ctx.fillStyle='#d7e5de';ctx.fillRect(0,0,W,H);ctx.fillStyle='#82a69d';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(W*.35,H*.3);ctx.lineTo(W*.7,H);ctx.fill();ctx.fillStyle='#5e8a80';ctx.beginPath();ctx.moveTo(W*.3,H);ctx.lineTo(W*.7,H*.42);ctx.lineTo(W*1.05,H);ctx.fill();ctx.fillStyle='#fffaf0';ctx.beginPath();ctx.moveTo(W*.35,H*.3);ctx.lineTo(W*.27,H*.42);ctx.lineTo(W*.43,H*.42);ctx.fill();},
@@ -32,71 +33,15 @@ export const ART={
   abstract(ctx,W,H){ctx.fillStyle='#ece4d3';ctx.fillRect(0,0,W,H);for(const [x,y,w,h,c] of [[.12,.1,.5,.45,'#4f6f9a'],[.4,.35,.45,.5,'#82a69d'],[.2,.55,.3,.3,'#2f4566'],[.55,.12,.3,.25,'#d5a24d']]){ctx.fillStyle=c;ctx.fillRect(W*x,H*y,W*w,H*h);}},
   sprout(ctx,W,H){ctx.fillStyle='#f0e6d0';ctx.fillRect(0,0,W,H);ctx.fillStyle='#b96b42';ctx.fillRect(W*.36,H*.62,W*.28,H*.24);ctx.strokeStyle='#5f7c3c';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(W/2,H*.62);ctx.lineTo(W/2,H*.25);ctx.stroke();ctx.fillStyle='#6e9a4b';for(const s of [-1,1])for(const y of [.32,.48]){ctx.beginPath();ctx.ellipse(W/2+s*W*.12,H*y,W*.12,H*.05,s*.5,0,Math.PI*2);ctx.fill();}}
 };
-// The travel map redrawn as a gouache illustration: warm paper, sandy and
-// sage provinces, a soft offset shadow and an ink outline.
-export function drawIllustratedMap(ctx,W,H,{pins=[]}={}){
-  ctx.fillStyle='#f1e6cf';ctx.fillRect(0,0,W,H);
-  let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  for(let i=0;i<900;i++){ctx.fillStyle=r()<.5?'rgba(120,90,50,.05)':'rgba(255,255,255,.18)';ctx.fillRect(r()*W,r()*H,1.4,1.4);}
-  const {area,project}=chinaMapLayout(W,H),s=W/1024;
-  const tones=['#e6d3a8','#d8c89c','#cfd8b6','#e3c6a0','#c8d4bf','#ecd9b4','#d6cfa6'];
-  const trace=(region,pt)=>{ctx.beginPath();for(const polygon of region.polygons)for(const ring of polygon){ring.forEach((c,i)=>{const [x,y]=pt(c);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();}};
-  ctx.save();ctx.beginPath();ctx.rect(area.x,area.y,area.w,area.h);ctx.clip();
-  ctx.save();ctx.translate(5*s,6*s);ctx.fillStyle='rgba(96,70,40,.22)';
-  for(const region of CHINA_REGIONS){trace(region,project);ctx.fill('evenodd');}
-  ctx.restore();
-  CHINA_REGIONS.forEach((region,i)=>{trace(region,project);ctx.fillStyle=tones[i%tones.length];ctx.fill('evenodd');ctx.strokeStyle='rgba(58,42,31,.72)';ctx.lineWidth=1.1*s;ctx.lineJoin='round';ctx.stroke();});
-  ctx.restore();
-  // South China Sea inset and a small compass.
-  const inset={x:W*.82,y:H*.62,w:W*.13,h:H*.28};
-  ctx.fillStyle='#f6eddb';ctx.fillRect(inset.x,inset.y,inset.w,inset.h);
-  ctx.strokeStyle='rgba(58,42,31,.7)';ctx.lineWidth=1.4*s;ctx.strokeRect(inset.x,inset.y,inset.w,inset.h);
-  ctx.save();ctx.beginPath();ctx.rect(inset.x,inset.y,inset.w,inset.h);ctx.clip();
-  const sea=([lon,lat])=>[inset.x+6*s+(lon-105)/20*(inset.w-12*s),inset.y+7*s+(25-lat)/25*(inset.h-24*s)];
-  for(const region of CHINA_REGIONS){trace(region,sea);ctx.fillStyle='#d8c89c';ctx.fill('evenodd');}
-  ctx.restore();
-  ctx.fillStyle='#7a6a55';ctx.font=`${11*s}px system-ui,sans-serif`;ctx.textAlign='center';ctx.fillText('南海诸岛',inset.x+inset.w/2,inset.y+inset.h-6*s);
-  const cx=W*.1,cy=H*.8,R=26*s;
-  ctx.strokeStyle='rgba(58,42,31,.75)';ctx.lineWidth=1.3*s;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.stroke();
-  ctx.fillStyle='#b96b42';ctx.beginPath();ctx.moveTo(cx,cy-R*.95);ctx.lineTo(cx+R*.2,cy);ctx.lineTo(cx-R*.2,cy);ctx.fill();
-  ctx.fillStyle='#82a69d';ctx.beginPath();ctx.moveTo(cx,cy+R*.95);ctx.lineTo(cx+R*.2,cy);ctx.lineTo(cx-R*.2,cy);ctx.fill();
-  ctx.fillStyle='#3a2a1f';ctx.font=`600 ${13*s}px "Songti SC",serif`;ctx.fillText('北',cx,cy-R-6*s);
-  ctx.fillStyle='#6a5a45';ctx.font=`${12*s}px "Songti SC",serif`;ctx.fillText('我们去过的地方 · 雪海小屋',W/2,H*.965);
-  // Pins match the 足迹 page markers: an amber drop with a cream eye.
-  for(const [lon,lat] of pins){
-    const [x,y]=project([lon,lat]),R=12*s;
-    ctx.fillStyle='rgba(58,42,31,.28)';ctx.beginPath();ctx.ellipse(x,y,R*.45,R*.2,0,0,Math.PI*2);ctx.fill();
-    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-R*.78,y-R*.95);ctx.arc(x,y-R*1.55,R,Math.PI*.8,Math.PI*.2,false);ctx.closePath();
-    ctx.fillStyle='#e7a66b';ctx.fill();ctx.strokeStyle='#3a2a1f';ctx.lineWidth=1.6*s;ctx.stroke();
-    ctx.fillStyle='#f8ecd0';ctx.beginPath();ctx.arc(x,y-R*1.55,R*.42,0,Math.PI*2);ctx.fill();ctx.lineWidth=1*s;ctx.stroke();
-  }
-}
-
 function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const DARK=new THREE.Color('#2a1a10'),LIGHT=new THREE.Color('#fff8ec');
 function shade(hex,k){const c=new THREE.Color(hex);c.lerp(k<0?DARK:LIGHT,Math.abs(k));return '#'+c.getHexString();}
 
-export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={}){
-  const scene=new THREE.Scene();
-  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace=THREE.SRGBColorSpace;
-  // Flat illustration colors: no filmic curve, light intensities are tuned instead.
-  renderer.toneMapping=THREE.NoToneMapping;
-  container.append(renderer.domElement);
-  const camera=new THREE.PerspectiveCamera(30,1,.5,120);
-  const controls=new OrbitControls(camera,renderer.domElement);
-  let dirty=true,baseDistance=20,framed=false;
-  controls.addEventListener('change',()=>{dirty=true;});
-  controls.target.set(0,1.85,0);
-  controls.enableDamping=true;controls.dampingFactor=.08;controls.enablePan=false;
-  controls.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.ROTATE,RIGHT:THREE.MOUSE.ROTATE};
-  controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_ROTATE};
-  controls.minPolarAngle=.2;controls.maxPolarAngle=1.2;
-  controls.minAzimuthAngle=-.25;controls.maxAzimuthAngle=1.5;
-
-  const room=new THREE.Group();scene.add(room);
+// Builds the furnished room into `room` and its lights into `scene`, and hands
+// back every part the living-room view drives: picking ids, the surfaces that
+// show live data, the pop-up hinge groups and the day/night tracks.
+// Renderers must use NoToneMapping: the colors are tuned flat.
+export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTexture=null,onChange=()=>{}}){
   const objects=[],glowing=[];
 
   // ---------- materials & textures ----------
@@ -272,27 +217,6 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
     sphere(g,0,.2,0,.03,.036,.03,M('#e9dfc9'));
     return g;
   }
-  // A cloth sheet swept along a cross-section; `hang(t)` says how freely each
-  // part of the profile falls, so only the dangling part ripples.
-  function drape(parent,profile,width,material,{centerZ=0,ripple=.03,hang=t=>t,segU=44,segV=18,seed=1}={}){
-    const curve=new THREE.CatmullRomCurve3(profile.map(([x,y])=>new THREE.Vector3(x,y,0)));
-    const length=curve.getLength(),pos=[],uv=[],index=[];
-    for(let i=0;i<=segU;i++){
-      const t=i/segU,p=curve.getPointAt(t),tangent=curve.getTangentAt(t),free=hang(t);
-      for(let j=0;j<=segV;j++){
-        // Folds only bulge outward so the cloth never sinks into what it hangs on.
-        const s=j/segV-.5,wave=ripple*free*(.5+.5*Math.sin(s*Math.PI*3.4+seed)+.25*(.5+.5*Math.sin(s*Math.PI*7.1+seed*2)));
-        const z=centerZ+s*width*(1+.08*free);
-        pos.push(p.x+tangent.y*wave,p.y-tangent.x*wave-Math.abs(Math.sin(s*9+seed))*.045*free*free,z);
-        uv.push(t*length/.6,(s+.5)*width/.6);
-      }
-    }
-    for(let i=0;i<segU;i++)for(let j=0;j<segV;j++){const a=i*(segV+1)+j,b=a+segV+1;index.push(a,b,a+1,b,b+1,a+1);}
-    const geometry=new THREE.BufferGeometry();
-    geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-    geometry.setIndex(index);geometry.computeVertexNormals();
-    return add(parent,geometry,material);
-  }
   const artTexture=(name,w=256,h=256)=>once('art'+name+w+h,()=>canvasTexture((ctx,W,H)=>{ART[name](ctx,W,H);inkOutline(ctx,W,H,4);},w,h));
   function framedArt(parent,x,y,z,w,h,art,frame=wood(C.oak)){
     const g=group(parent,x,y,z,{name:'Framed '+art});
@@ -351,8 +275,8 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
     ctx.restore();
   },2048,1608);
   const edgeWood=wood('#a8723f',{seed:11});
-  box(room,0,FLOOR-.23,0,9.3,.46,7.3,[edgeWood,edgeWood,TM(floorTexture),edgeWood,edgeWood,edgeWood],0).name='Herringbone floor';
-  contact(room,0,.1,12.5,10,.32,-.235);
+  const floorBox=box(room,0,FLOOR-.23,0,9.3,.46,7.3,[edgeWood,edgeWood,TM(floorTexture),edgeWood,edgeWood,edgeWood],0);floorBox.name='Herringbone floor';
+  const baseShadow=contact(room,0,.1,12.5,10,.32,-.235);
 
   const trim=M(C.trim);
   // Left wall: local x runs along the wall (world -z), local +z faces into the room.
@@ -394,29 +318,34 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
     cyl(win,0,.73,.06,.055,.055,1.78,fabric(C.cream,{seed:6}),18).rotation.z=Math.PI/2;
     box(win,0,.56,.07,1.72,.32,.012,fabric(C.cream,{seed:6}),.004);
     cyl(win,0,.395,.075,.016,.016,1.72,oak,10).rotation.z=Math.PI/2;
-    flowerBunch(win,.48,-.8,.2,{scale:.9,seed:12,name:'Windowsill flower bunch'});
+    flowerBunch(win,-.74,-.8,.2,{scale:.9,seed:12,name:'Windowsill flower bunch'});
   }
 
-  let mapSurface=null,journalCover=null;
+  // The printed face is unlit, exactly like the 足迹 page's map, so the page
+  // can take over from it without a color jump; night dims it with a tint.
+  let mapSurface=null,mapTexture=null;
   const map=group(leftWall,-1.05,2.82,.1,{id:'map',name:'China map'});
   {
     box(map,0,0,.03,1.66,1.24,.06,oak,.01);
-    const mapTexture=canvasTexture((ctx,W,H)=>{
-      drawIllustratedMap(ctx,W,H,{pins:mapPins});
-      inkOutline(ctx,W,H,6);
-    },1024,720);
-    mapSurface=add(map,new THREE.PlaneGeometry(1.5,1.065),TM(mapTexture),0,0,.062);mapSurface.castShadow=false;
+    mapTexture=canvasTexture((ctx,W,H)=>drawChinaMap(ctx,W,H,{pins:mapPins}),1024,720);
+    mapSurface=add(map,new THREE.PlaneGeometry(1.5,1.065),new THREE.MeshBasicMaterial({map:mapTexture,toneMapped:false}),0,0,.062);mapSurface.castShadow=false;
     for(const [x,y] of [[-.68,.47],[.68,.47]])sphere(map,x,y,.07,.03,.03,.02,M('#c4664a'));
   }
+  function setMapPins(pins){const c=mapTexture.image;drawChinaMap(c.getContext('2d'),c.width,c.height,{pins});mapTexture.needsUpdate=true;}
 
-  const door=group(leftWall,-2.7,FLOOR,.1,{name:'Wooden room door'});
-  {
-    box(door,0,1.31,.03,1.06,2.62,.06,wood(C.oakDark,{vertical:true,seed:14}),.008);
-    for(const [y,h] of [[.72,.86],[1.86,1.08]])box(door,0,y,.065,.74,h,.02,wood(C.oak,{vertical:true,seed:15}),.006);
-    for(const s of [-1,1])box(door,s*.6,1.37,.02,.1,2.74,.05,trim,.006);
-    box(door,0,2.69,.025,1.3,.1,.06,trim,.006);
-    sphere(door,.38,1.2,.12,.05,.05,.04,M('#c9a45c'));cyl(door,.38,1.2,.075,.04,.04,.03,M('#b48d47'),16).rotation.x=Math.PI/2;
+  // The same door reads from the room and from the outside of this wall.
+  // zSign +1 sits on the inner face; -1 sits on the outer face, proud of the plaster.
+  function roomDoor(zSign){
+    const door=group(leftWall,-2.7,FLOOR,.1*zSign,{name:zSign>0?'Wooden room door':'Door on the outside wall'});
+    const z=v=>(v+(zSign<0?.008:0))*zSign;
+    box(door,0,1.31,z(.03),1.06,2.62,.06,wood(C.oakDark,{vertical:true,seed:14}),.008);
+    for(const [y,h] of [[.72,.86],[1.86,1.08]])box(door,0,y,z(.065),.74,h,.02,wood(C.oak,{vertical:true,seed:15}),.006);
+    for(const s of [-1,1])box(door,s*.6,1.37,z(.02),.1,2.74,.05,trim,.006);
+    box(door,0,2.69,z(.025),1.3,.1,.06,trim,.006);
+    sphere(door,.38,1.2,z(.12),.05,.05,.04,M('#c9a45c'));cyl(door,.38,1.2,z(.075),.04,.04,.03,M('#b48d47'),16).rotation.x=Math.PI/2;
+    return door;
   }
+  roomDoor(1);roomDoor(-1);
 
   // ---------- living corner ----------
   const sofa=group(room,-3.54,FLOOR,.32,{name:'Oatmeal sofa',ry:Math.PI/2});
@@ -429,12 +358,6 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
     for(const s of [-1,1])box(sofa,s*1.44,.68,0,.2,.52,1.22,oak,.03);
     const p1=box(sofa,-.95,.93,-.18,.5,.46,.15,fabric(C.mustard,{seed:2}),.07);p1.rotation.set(-.25,.12,.12);
     const p2=box(sofa,.98,.88,-.16,.46,.42,.15,fabric(C.tealDeep,{seed:3}),.07);p2.rotation.set(-.25,-.1,-.1);
-    // One big quilted throw over the door-side arm: it rests on the seat,
-    // rolls over the arm and falls loosely down the outside.
-    const quilt=fabricTexture(C.slate,{seed:5,quilt:true}).clone();quilt.wrapS=quilt.wrapT=THREE.RepeatWrapping;quilt.needsUpdate=true;
-    const throwBlanket=drape(sofa,[[-.72,.652],[-1.02,.655],[-1.24,.672],[-1.318,.76],[-1.326,.88],[-1.36,.958],[-1.44,.978],[-1.52,.958],[-1.56,.88],[-1.572,.72],[-1.585,.55],[-1.605,.4],[-1.63,.3]],1.0,
-      TM(quilt,{side:THREE.DoubleSide}),{centerZ:.1,ripple:.055,seed:2,hang:t=>THREE.MathUtils.smoothstep(t,.55,1)});
-    throwBlanket.name='Slate quilted throw';
   }
   contact(room,-3.5,.32,2.0,3.5,.3);
 
@@ -502,11 +425,12 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
   }
   contact(room,.4,.75,1.6,2.4,.24,FLOOR+.03);
 
+  const seats=[];
   for(const [x,z,color,seed] of [[-2.2,1.55,C.tealDeep,31],[-.98,1.55,C.mustard,32]]){
     const seat=group(room,x,FLOOR+.024,z,{name:'Floor cushion',ry:Math.atan2(x-PROJECTION_X,3.232+z)});
     box(seat,0,.17,0,.92,.32,.92,fabric(color,{seed}),.14);
     sphere(seat,0,.33,0,.05,.025,.05,M(shade(color,-.2)),12,8);
-    contact(seat,0,0,1.2,1.2,.18,.004);
+    contact(seat,0,0,1.2,1.2,.18,.004);seats.push(seat);
   }
 
   // ---------- projection wall ----------
@@ -516,9 +440,9 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
     cyl(screen,0,.95,.02,.075,.075,2.8,M(C.white),20).rotation.z=Math.PI/2;
     for(const s of [-1,1])box(screen,s*1.43,.95,.02,.08,.18,.18,oak,.01);
     box(screen,0,-.02,0,2.56,1.8,.02,M('#f6f3ec'),.004);
-    film=canvasTexture(drawDefaultFilm,768,512);
+    film=screenTexture||canvasTexture(drawDefaultFilm,768,512);
     // Blank white by day; the projected film fades in when the projector is on.
-    filmPlane=add(screen,new THREE.PlaneGeometry(2.4,1.6),new THREE.MeshBasicMaterial({map:film,transparent:true,opacity:0,depthWrite:false}),0,-.02,.012);
+    filmPlane=add(screen,new THREE.PlaneGeometry(2.4,1.6),new THREE.MeshBasicMaterial({map:film,transparent:true,opacity:0,depthWrite:false,toneMapped:false}),0,-.02,.012);
     filmPlane.castShadow=filmPlane.receiveShadow=false;
     box(screen,0,-.94,.01,2.62,.06,.06,oak,.01);
     tube(screen,[[1.15,-.94,.03],[1.15,-1.25,.03]],.006,M(C.charcoal));sphere(screen,1.15,-1.27,.03,.025,.035,.025,oak);
@@ -541,7 +465,13 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
     const front=wood(C.oakLight,{vertical:true,seed:23});
     for(const s of [-1,1]){box(console,s*.86,.5,.375,.74,.62,.03,front,.006);box(console,s*.6,.5,.4,.03,.18,.03,M(C.walnut),.006);}
     for(const y of [.35,.66]){box(console,0,y,.375,.86,.28,.03,front,.006);box(console,0,y,.4,.22,.03,.03,M(C.walnut),.006);}
-    ['#4f6f9a','#c4664a','#e3d3ad','#5e8a80','#d5a24d'].forEach((c,i)=>{const b=box(console,-1.12+i*.09,1.1+i%2*.02,-.05-i%2*.012,.075,.38+i%2*.04,.3-i%2*.03,M(c),.006);if(i===4)b.rotation.z=-.25;});
+    ['#4f6f9a','#c4664a','#e3d3ad','#5e8a80','#d5a24d'].forEach((c,i)=>{const b=box(console,-1.12+i*.09,1.1+i%2*.02,-.05-i%2*.012,.075,.38+i%2*.04,.3-i%2*.03,M(c),.006);if(i===0)b.rotation.z=.08;if(i===4)b.rotation.z=-.12;});
+    // Plates sit against the outer books; the feet slide underneath them.
+    for(const [x,dir] of [[-1.186,1],[-.682,-1]]){
+      const end=group(console,x,.92,-.06,{name:'Wooden bookend'});
+      box(end,0,.15,0,.03,.3,.26,oak,.006);
+      box(end,dir*.045,.014,0,.09,.028,.24,oak,.004);
+    }
     // Walnut record player where the projector used to sit.
     const player=group(console,.2,.92,-.02,{name:'Record player'});
     box(player,0,.06,0,.56,.12,.42,walnut,.02);
@@ -581,6 +511,9 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
     guitarStrings=new THREE.LineBasicMaterial({color:'#ddd1b8'});const strings=guitarStrings;
     for(let i=0;i<6;i++){const x=(i-2.5)*.016;model.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,.28,front+.035),new THREE.Vector3(x*1.2,1.99,.15)]),strings));}
   }
+  // Invisible card in front of the guitar: the camera flight frames it.
+  const guitarPortal=new THREE.Mesh(new THREE.PlaneGeometry(.9,2.5),new THREE.MeshBasicMaterial());
+  guitarPortal.position.set(0,1.28,.3);guitarPortal.visible=false;guitarPortal.raycast=()=>{};guitar.add(guitarPortal);
   contact(room,.78,-3.0,1.2,.8,.24);
 
   const studio=group(room,2.8,FLOOR,-2.36,{id:'studio',name:'Recording desk'});
@@ -635,7 +568,7 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
 
   // ---------- photo wall ----------
   const photoWall=group(room,2.8,2.86,-3.4,{id:'photos',name:'Pegboard photo wall and journal'});
-  let fairyHalo=null;
+  let fairyHalo=null,pegboard=null;
   {
     const peg=canvasTexture((ctx,W,H)=>{
       const base=woodTexture('#dcb27a',{seed:51,density:.7}).image;ctx.drawImage(base,0,0,W,H);
@@ -645,13 +578,10 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
     box(photoWall,0,0,0,2.6,2.1,.04,[edge,edge,edge,edge,TM(peg),edge],0);
     for(const x of [-1.32,1.32])box(photoWall,x,0,.02,.06,2.16,.08,walnut,.008);
     for(const y of [-1.07,1.07])box(photoWall,0,y,.02,2.7,.06,.07,walnut,.008);
-    const cards=[[-.96,.55,.49,.55,.09,'sea','#c4664a'],[-.27,.65,.6,.44,-.04,'couple','#d5a24d'],[.34,-.44,.44,.52,-.07,'flowers','#5e8a80'],[-1,-.21,.44,.48,-.08,'mountain','#4f6f9a'],[-.38,-.17,.53,.47,.06,'town','#c4664a'],[1.04,-.23,.36,.4,-.04,'night','#d5a24d']];
-    for(const [x,y,w,h,angle,art,pin] of cards){
-      const card=group(photoWall,x,y,.04);card.rotation.z=angle;
-      box(card,0,0,0,w,h,.012,M('#fbf7ee'),.004);
-      add(card,new THREE.PlaneGeometry(w-.05,h-.12),TM(artTexture(art)),0,.03,.008).castShadow=false;
-      sphere(card,0,h/2-.04,.02,.028,.028,.02,M(pin),12,8);
-    }
+    // Cards and journal carry live data: memory photos and the album cover.
+    pegboard=createPegboardAlbum({texture:(draw,w,h)=>canvasTexture(draw,w,h),onChange,
+      fallback:(ctx,W,H,i)=>{ART[CARD_ART[i]](ctx,W,H);inkOutline(ctx,W,H,4);}});
+    photoWall.add(pegboard.group);
     // Fairy lights strung across the top of the board.
     const bulbs=M('#ffe7a8',{emissive:new THREE.Color('#d99a2e'),emissiveIntensity:.6});
     const string=new THREE.CatmullRomCurve3([[-1.25,.98,.08],[-.6,.86,.1],[0,.92,.1],[.6,.85,.1],[1.25,.98,.08]].map(p=>new THREE.Vector3(...p)));
@@ -665,12 +595,7 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
     const shelf=group(photoWall,.75,.12,0,{name:'Journal shelf'});
     box(shelf,0,0,.17,1.0,.05,.3,oak,.008);
     for(const x of [-.4,.4])box(shelf,x,-.08,.08,.04,.14,.12,walnut,.006);
-    const journal=group(shelf,-.18,.025,.2,{name:'Journal'});
-    const cover=M(C.tealDeep);
-    box(journal,0,.24,-.034,.36,.48,.012,cover,.004);journalCover=box(journal,0,.24,.034,.36,.48,.012,cover,.004);
-    box(journal,-.174,.24,0,.016,.48,.08,cover,.005);
-    box(journal,.004,.24,0,.34,.464,.058,M('#f4ede0'),.003);
-    box(journal,0,.3,.042,.2,.08,.004,M('#efe2c4'),.001);
+    const book=pegboard.book;book.scale.setScalar(.5);book.position.set(-.18,.29,.2);book.rotation.x=-.05;shelf.add(book);
     pottedPlant(shelf,.28,.025,.17,{potR:.075,potH:.12,pot:M(C.white),height:.3,leaves:6,leafLen:.14,leafWid:.08,spread:.25,seed:53,name:'Shelf plant',tilt:[.9,1.5],curl:.4});
   }
 
@@ -707,14 +632,14 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
       if(material.vertexColors)material.color.multiply(muted);
       node.material=material;node.castShadow=node.receiveShadow=true;
     });
-    birdCharacter.group.scale.setScalar(.16);birdCharacter.group.position.set(0,.251,.63);birdCharacter.group.rotation.y=.65;
+    birdCharacter.group.scale.setScalar(.16);birdCharacter.group.position.set(0,.251,.646);birdCharacter.group.rotation.y=.65;
     house.add(birdCharacter.group);
   }
   contact(room,3.65,2.6,1.3,1.2,.26);
 
   // ---------- extra props in the reference spirit ----------
-  pottedPlant(room,-3.9,FLOOR,-2.98,{potR:.26,potH:.44,height:1.95,leaves:14,leafLen:.5,leafWid:.3,spread:.72,seed:71,name:'Tall corner plant',tilt:[.55,1.25]});
-  pottedPlant(room,4.32,FLOOR,-3.1,{potR:.24,potH:.4,pot:M('#e9e3d6'),height:1.35,leaves:12,leafLen:.4,leafWid:.2,spread:.55,seed:72,greens:[C.leafDark,C.leaf,'#7fa65a'],name:'Photo-wall corner plant',tilt:[.25,.8],curl:.15});
+  const tallPlant=pottedPlant(room,-3.9,FLOOR,-2.98,{potR:.26,potH:.44,height:1.95,leaves:14,leafLen:.5,leafWid:.3,spread:.72,seed:71,name:'Tall corner plant',tilt:[.55,1.25]});
+  const cornerPlant=pottedPlant(room,4.32,FLOOR,-3.1,{potR:.24,potH:.4,pot:M('#e9e3d6'),height:1.35,leaves:12,leafLen:.4,leafWid:.2,spread:.55,seed:72,greens:[C.leafDark,C.leaf,'#7fa65a'],name:'Photo-wall corner plant',tilt:[.25,.8],curl:.15});
   // Floor lamp at the sofa's back-wall end, where the blanket basket used to be.
   const floorBulb=linenLamp(room,-3.95,FLOOR,-1.72,{name:'Linen floor lamp',stem:1.5,shadeR:.21,shadeH:.32,base:M(C.charcoal)});
   contact(room,-3.95,-1.72,.6,.6,.24);
@@ -784,7 +709,6 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
   // the room through the window opening, never over the open dollhouse walls.
   const beamStop=add(scene,new THREE.PlaneGeometry(24,16),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}),-4.6,12.5,0);
   beamStop.rotation.y=Math.PI/2;beamStop.receiveShadow=false;beamStop.raycast=()=>{};
-  const ink=applyHandDrawnStyle({scene,room,renderer,sun,fill,sky,THREE},{relight:false,ink:C.ink,paper:'#c3b9a6',paperEdge:'#aea592',inkWidth:.95});
 
   // ---------- day / night ----------
   // Each track blends a value between its day and night setting; colors are
@@ -794,7 +718,6 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
     const value=target[key];
     tracks.push(value?.isColor?{target,key,day:value.clone(),night:night.isColor?night:new THREE.Color(night)}:{target,key,day:value,night});
   }
-  const paperColor=hex=>new THREE.Color(hex).convertSRGBToLinear();
   track(sky,'color','#7d8cbc');track(sky,'groundColor','#2f2b44');track(sky,'intensity',.68);
   // At night the window beam is off entirely (no window shadow on the floor);
   // the shadowless key light becomes a faint, even moonlight wash instead.
@@ -805,16 +728,57 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
   for(const [mesh,day,night] of glowing){mesh.material.emissiveIntensity=day;track(mesh.material,'emissiveIntensity',night);}
   track(fairyHalo,'opacity',.6);track(lampGlow,'opacity',.5);track(filmPlane.material,'opacity',1);track(beam.material,'opacity',.16);
   track(glass.material,'color','#55638a');track(guitarStrings,'color','#5d5a5c');
-  track(ink.paperColor,'value',paperColor('#6e7897'));track(ink.paperEdge,'value',paperColor('#4f5876'));
-  track(ink.warmShadow,'value',.12);
-  let mood=0,moodTarget=0;
+  // Unlit printed surfaces (map, photos, journal cover) dim like lamplit paper.
+  for(const material of [mapSurface.material,pegboard.cover,...pegboard.images])track(material,'color','#a39a9c');
   function applyMood(t){
     for(const {target,key,day,night} of tracks){
       if(day?.isColor)target[key].copy(day).lerp(night,t);
       else target[key]=day+(night-day)*t;
     }
-    dirty=true;
   }
+
+  return {
+    objects,lights:{sky,key,fill,sun},track,applyMood,setMapPins,baseShadow,
+    map,mapSurface,screen,filmPlane,film,drawDefaultFilm,SCREEN_CENTER,
+    photoWall,pegboard,guitar,guitarPortal,studio,headphones,bird,birdCharacter,
+    house:birdCharacter.group.parent,
+    popUp:{
+      leftWall:[leftWall],backWall:[backWall,screen,headphones,photoWall],
+      // Order matters to the pop-up: the sofa folds sideways, the birdhouse forwards.
+      furniture:[sofa,console,studio,table,guitar,stool,bird,...seats,crate,floorBulb.parent,tallPlant,cornerPlant],
+      floor:[floorBox]
+    }
+  };
+}
+
+export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[],drawInk=true}={}){
+  const scene=new THREE.Scene();
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  // Flat illustration colors: no filmic curve, light intensities are tuned instead.
+  renderer.toneMapping=THREE.NoToneMapping;
+  container.append(renderer.domElement);
+  const camera=new THREE.PerspectiveCamera(30,1,.5,120);
+  const controls=new OrbitControls(camera,renderer.domElement);
+  let dirty=true,baseDistance=20,framed=false;
+  controls.addEventListener('change',()=>{dirty=true;});
+  controls.target.set(0,1.85,0);
+  controls.enableDamping=true;controls.dampingFactor=.08;controls.enablePan=false;
+  controls.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.ROTATE,RIGHT:THREE.MOUSE.ROTATE};
+  controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_ROTATE};
+  controls.minPolarAngle=.2;controls.maxPolarAngle=1.2;
+  controls.minAzimuthAngle=-.72;controls.maxAzimuthAngle=1.5;
+  const room=new THREE.Group();scene.add(room);
+  const built=buildIllustratedRoom({scene,room,renderer,mapPins,onChange:()=>{dirty=true;}});
+  const {map,mapSurface,photoWall,pegboard,film,drawDefaultFilm,SCREEN_CENTER,birdCharacter,lights:{sky,sun,fill}}=built;
+  const ink=applyHandDrawnStyle({scene,room,renderer,sun,fill,sky,THREE},{relight:false,ink:C.ink,paper:'#c3b9a6',paperEdge:'#aea592',inkWidth:.95,drawInk});
+  const paperColor=hex=>new THREE.Color(hex).convertSRGBToLinear();
+  built.track(ink.paperColor,'value',paperColor('#6e7897'));built.track(ink.paperEdge,'value',paperColor('#4f5876'));
+  built.track(ink.warmShadow,'value',.12);
+  let mood=0,moodTarget=0;
+  function applyMood(t){built.applyMood(t);dirty=true;}
   function setNight(on){moodTarget=on?1:0;dirty=true;}
 
   // ---------- interaction ----------
@@ -858,7 +822,7 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
   // ---------- feature focus (camera flights into the map, screen and journal) ----------
   // Each pose frames a surface head-on; distance is solved so the surface fits
   // both the vertical and horizontal field of view with the given margin.
-  const journal=photoWall.getObjectByName('Journal');
+  const journal=pegboard.book;
   const BASE_FOV=camera.fov;
   function focusPose(id){
     const aspect=camera.aspect;
@@ -871,7 +835,7 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
       const target=SCREEN_CENTER.clone().add(new THREE.Vector3(0,-.25,0));
       return {fov,target,position:target.clone().add(new THREE.Vector3(.25,-.45,Math.min(6.6,fitDistance(2.62,1.8,.5))))};
     }
-    const target=journal.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,.24,0));
+    const target=journal.getWorldPosition(new THREE.Vector3());
     return {fov,target,position:target.clone().add(new THREE.Vector3(.15,.05,fitDistance(.36,.48,.5)))};
   }
   let flight=null,focused=null,home=null,paused=false;
@@ -904,7 +868,7 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[]}={})
   // Where a page's 3D counterpart sits on screen (CSS px), so a page can
   // take over from it in exactly the same spot.
   function surfaceRect(id){
-    const mesh=id==='map'?mapSurface:journalCover;
+    const mesh=id==='map'?mapSurface:pegboard.face;
     if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
     const b=mesh.geometry.boundingBox,canvas=renderer.domElement.getBoundingClientRect();
     let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;

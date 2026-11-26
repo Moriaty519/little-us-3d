@@ -27,6 +27,29 @@ function b64ToBuffer(b64){
   return bytes.buffer;
 }
 
+// The island GLB is inlined as base64. Decoding and parsing it is the slow
+// first open. Start that once, while the browser is idle, and reuse the result.
+let modelReady=null;
+export function preloadQingdaoModel(){
+  if(modelReady)return modelReady;
+  modelReady=new Promise(resolve=>{
+    const run=()=>{
+      try{
+        const loader=new GLTFLoader();
+        loader.parse(b64ToBuffer(QINGDAO_GLB_B64),'',gltf=>resolve(gltf),error=>{console.error(error);resolve(null);});
+      }catch(error){console.error(error);resolve(null);}
+    };
+    const kick=()=>{
+      if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:1800});
+      else setTimeout(run,600);
+    };
+    if(typeof window==='undefined')run();
+    else if(document.readyState==='complete')kick();
+    else window.addEventListener('load',kick,{once:true});
+  });
+  return modelReady;
+}
+
 // Same wave model as the standalone island: flat in the middle, moving sea further out.
 function waveAt(x,z,t){
   const r=Math.hypot(x,z);
@@ -359,24 +382,36 @@ export function createQingdaoIsland(container){
     if(pendingBuild){pendingBuild=false;startBuild();}
   }
 
+  function warmGpu(){
+    if(buildStarted)return;
+    const run=()=>{
+      if(buildStarted)return;
+      try{
+        renderer.shadowMap.autoUpdate=true;
+        renderer.shadowMap.needsUpdate=true;
+        renderer.compile(scene,camera);
+        renderer.render(scene,camera);
+      }catch(error){console.warn(error);}
+      finally{if(!buildStarted)renderer.shadowMap.autoUpdate=false;}
+    };
+    if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:800});
+    else setTimeout(run,0);
+  }
+  function failLoad(error){
+    loading=false;
+    console.error('Qingdao island model failed to load',error);
+    layer.dataset.state='error';
+    status.textContent='小岛模型加载失败，请返回地图。';
+  }
   function load(){
     if(loaded||loading)return;
     loading=true;
     if(active)status.textContent='小岛模型加载中…';
-    const loader=new GLTFLoader();
-    try{
-      loader.parse(b64ToBuffer(QINGDAO_GLB_B64),'',prepare,error=>{
-        loading=false;
-        console.error('Qingdao island model failed to load',error);
-        layer.dataset.state='error';
-        status.textContent='小岛模型加载失败，请返回地图。';
-      });
-    }catch(error){
-      loading=false;
-      console.error('Qingdao island model failed to parse',error);
-      layer.dataset.state='error';
-      status.textContent='小岛模型加载失败，请返回地图。';
-    }
+    preloadQingdaoModel().then(gltf=>{
+      if(loaded)return;
+      if(!gltf){failLoad(new Error('empty model'));return;}
+      try{prepare(gltf);warmGpu();}catch(error){failLoad(error);}
+    });
   }
 
   function applyBuild(t){
@@ -683,3 +718,5 @@ export function createQingdaoIsland(container){
   fit();
   return {layer,enter,exit,setActive,fit,zoom:zoomBy,resetView,isActive:()=>active,isReady:()=>buildDone};
 }
+
+if(typeof window!=='undefined')preloadQingdaoModel();

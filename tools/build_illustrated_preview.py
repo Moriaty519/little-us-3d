@@ -1,4 +1,7 @@
-"""Build the standalone illustrated living-room preview (offline, single HTML)."""
+"""Build standalone illustrated living-room previews (offline, single HTML).
+
+Writes the inked original and a smooth copy without screen-space outlines.
+"""
 from __future__ import annotations
 
 import re
@@ -26,6 +29,12 @@ def wrap_vendor(filename: str, namespace: str, imports: str | None = None) -> st
 MODULES = (
     'china-map-data.js',
     'china-map.js',
+    'home-store.js',
+    'storage.js',
+    'album-storage.js',
+    'album-fold.js',
+    'album-pages.js',
+    'pegboard-album.js',
     'bird-character.js',
     'hand-drawn-style.js',
     'illustrated-room.js',
@@ -44,31 +53,6 @@ bundle += 'const {RoundedBoxGeometry}=GeometryModule;\n'
 for name in MODULES:
     source = without_imports((SRC / name).read_text())
     bundle += re.sub(r'^export\s+', '', source, flags=re.M) + '\n'
-
-boot = '''
-const toast=document.getElementById('toast');let toastTimer=0;
-function notify(text){
-  toast.textContent=text;toast.classList.add('show');clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>toast.classList.remove('show'),1600);
-}
-let pages=null;
-const roomView=createIllustratedRoom(document.getElementById('stage'),{mapPins:JOURNEYS.map(j=>[j.lon,j.lat]),onSelect:(id,label)=>{
-  if(id==='map'||id==='screen'||id==='photos')pages.open(id);
-  else notify(label||id);
-}});
-pages=createIllustratedPages({room:roomView,notify});
-window.roomView=roomView;window.pages=pages;
-document.getElementById('reset').onclick=()=>roomView.reset();
-document.getElementById('zoom-in').onclick=()=>roomView.zoom(1.15);
-document.getElementById('zoom-out').onclick=()=>roomView.zoom(1/1.15);
-const moodButton=document.getElementById('mood');
-moodButton.onclick=()=>{
-  const night=!roomView.isNight();roomView.setNight(night);
-  document.body.classList.toggle('night',night);
-  moodButton.textContent=night?'☀':'☾';
-  moodButton.setAttribute('aria-label',night?'切换到白天':'切换到夜晚');
-};
-'''
 
 css = '''
 :root{color:#4a3f33;font-family:"Songti SC","Noto Serif SC",ui-serif,Georgia,serif}
@@ -100,20 +84,71 @@ body.night .note{color:#c9c1b0}
 '''
 
 bundle_escaped = bundle.replace('</script', '<\\/script')
-html = f'''<!doctype html>
+
+
+def boot(draw_ink: bool) -> str:
+    flag = 'true' if draw_ink else 'false'
+    return f'''
+const toast=document.getElementById('toast');let toastTimer=0;
+function notify(text){{
+  toast.textContent=text;toast.classList.add('show');clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>toast.classList.remove('show'),1600);
+}}
+let pages=null;
+const roomView=createIllustratedRoom(document.getElementById('stage'),{{mapPins:JOURNEYS.map(j=>[j.lon,j.lat]),drawInk:{flag},onSelect:(id,label)=>{{
+  if(id==='map'||id==='screen'||id==='photos')pages.open(id);
+  else notify(label||id);
+}}}});
+pages=createIllustratedPages({{room:roomView,notify}});
+window.roomView=roomView;window.pages=pages;
+document.getElementById('reset').onclick=()=>roomView.reset();
+document.getElementById('zoom-in').onclick=()=>roomView.zoom(1.15);
+document.getElementById('zoom-out').onclick=()=>roomView.zoom(1/1.15);
+const moodButton=document.getElementById('mood');
+moodButton.onclick=()=>{{
+  const night=!roomView.isNight();roomView.setNight(night);
+  document.body.classList.toggle('night',night);
+  moodButton.textContent=night?'☀':'☾';
+  moodButton.setAttribute('aria-label',night?'切换到白天':'切换到夜晚');
+}};
+'''
+
+
+VARIANTS = (
+    {
+        'filename': 'illustrated-room.html',
+        'title': '插画风客厅 · 预览',
+        'heading': '插画风客厅 · 重做预览',
+        'blurb': '只保留原来的大致布局，家具全部按参考图重新建模：蜂蜜色木头、人字拼地板、窗边暖光。点地图、幕布或照片墙进入对应页面，右上角月亮切换夜晚。',
+        'note': '拖动旋转 · 双指或按钮缩放 · 独立预览，不影响正式小屋',
+        'draw_ink': True,
+    },
+    {
+        'filename': 'illustrated-room-smooth.html',
+        'title': '插画风客厅 · 无描边预览',
+        'heading': '插画风客厅 · 无描边预览',
+        'blurb': '与插画预览同一套家具与配色，关闭屏幕空间墨线，减轻锯齿与转动闪动。点地图、幕布或照片墙进入对应页面，右上角月亮切换夜晚。',
+        'note': '拖动旋转 · 双指或按钮缩放 · 无描边副本，不影响原版与正式小屋',
+        'draw_ink': False,
+    },
+)
+
+
+def write_variant(variant: dict) -> Path:
+    html = f'''<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>插画风客厅 · 预览</title>
+<title>{variant['title']}</title>
 <style>{css}</style>
 </head>
 <body>
-<div id="stage" aria-label="插画风客厅预览"></div>
+<div id="stage" aria-label="{variant['title']}"></div>
 <header class="top">
   <div>
-    <h1>插画风客厅 · 重做预览</h1>
-    <p>只保留原来的大致布局，家具全部按参考图重新建模：蜂蜜色木头、人字拼地板、窗边暖光。点地图、幕布或照片墙进入对应页面，右上角月亮切换夜晚。</p>
+    <h1>{variant['heading']}</h1>
+    <p>{variant['blurb']}</p>
   </div>
   <div class="controls" aria-label="视角控制">
     <button type="button" class="mood" id="mood" aria-label="切换到夜晚">☾</button>
@@ -123,16 +158,20 @@ html = f'''<!doctype html>
   </div>
 </header>
 <div class="toast" id="toast"></div>
-<p class="note">拖动旋转 · 双指或按钮缩放 · 独立预览，不影响正式小屋</p>
+<p class="note">{variant['note']}</p>
 <script>
 {bundle_escaped}
-{boot}
+{boot(variant['draw_ink'])}
 </script>
 </body>
 </html>
 '''
+    out = ROOT / variant['filename']
+    out.write_text(html)
+    (DIST / variant['filename']).write_text(html)
+    print(f"Built {out.name} ({out.stat().st_size / 1024 / 1024:.1f} MB)")
+    return out
 
-out = ROOT / 'illustrated-room.html'
-out.write_text(html)
-(DIST / 'illustrated-room.html').write_text(html)
-print(f'Built {out.name} ({out.stat().st_size / 1024 / 1024:.1f} MB)')
+
+for variant in VARIANTS:
+    write_variant(variant)

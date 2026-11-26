@@ -39,7 +39,7 @@ export function createBirdTour({room,home}){
     if(state!=='cue')return;
     ++token;state='hidden';index=-1;cancelAnimationFrame(frame);frame=0;
     cue.hidden=true;home.classList.remove('bird-tour-visible');highlight(null);room?.birdTourCue(false);
-    get('home').focus({preventScroll:true});
+    get('opening-replay')?.focus({preventScroll:true});
   }
   function cancel({focus=false}={}){
     ++token;state='hidden';index=-1;cancelAnimationFrame(frame);frame=0;
@@ -49,7 +49,7 @@ export function createBirdTour({room,home}){
   }
   function travel(destination,{skipTour=false}={}){
     const current=++token;state='flying';panel.dataset.state=state;panel.hidden=true;highlight(null);next.disabled=true;prev.disabled=true;
-    if(skipTour){skip.hidden=true;get('home').focus({preventScroll:true});}else skip.focus({preventScroll:true});
+    if(skipTour){skip.hidden=true;get('opening-replay')?.focus({preventScroll:true});}else skip.focus({preventScroll:true});
     const started=room.flyBirdTour(destination,()=>{
       if(current!==token)return;
       if(skipTour){cancel({focus:true});return;}
@@ -69,12 +69,12 @@ export function createBirdTour({room,home}){
   function start(){
     if(!['cue','hidden'].includes(state)||home.hidden||home.inert||!room)return false;
     if(!room.beginBirdTour())return false;
-    previousFocus=get('home');room.birdTourCue(false);setNextLabel('下一步');
+    previousFocus=get('opening-replay');room.birdTourCue(false);setNextLabel('下一步');
     cue.hidden=true;skip.hidden=false;home.classList.add('bird-tour-open','bird-tour-visible');index=0;direction=1;travel(BIRD_TOUR_STOPS[index].id);animateLayout();return true;
   }
   next.onclick=()=>{if(state==='done'){cancel({focus:true});return;}if(state!=='stop')return;direction=1;index++;travel(index===BIRD_TOUR_STOPS.length?'home':BIRD_TOUR_STOPS[index].id);};
   prev.onclick=()=>{if(!['stop','done'].includes(state)||index<=0)return;direction=-1;index--;travel(BIRD_TOUR_STOPS[index].id);};
   startBtn.onclick=start;exploreBtn.onclick=dismissCue;skip.onclick=()=>{if(state==='done'||state==='cue'||state==='hidden'){cancel({focus:true});return;}if(state==='stop'||state==='flying')travel('home',{skipTour:true});};
-  document.addEventListener('keydown',event=>{if(state==='hidden'||home.hidden||home.inert||document.querySelector('dialog[open]')||!get('memory-drawer').hidden)return;if(event.key==='Escape'){event.preventDefault();cancel({focus:true});}});
+  document.addEventListener('keydown',event=>{if(state==='hidden'||home.hidden||home.inert||document.querySelector('dialog[open]'))return;if(event.key==='Escape'){event.preventDefault();cancel({focus:true});}});
   return {start,showCue,cancel,dismissCue,isActive:()=>['flying','stop','done'].includes(state),getState:()=>({state,index,id:BIRD_TOUR_STOPS[index]?.id})};
 }

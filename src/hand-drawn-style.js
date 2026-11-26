@@ -2,7 +2,10 @@
 // hand-inked watercolor illustration. Lines come from a screen-space pass over
 // normals + depth, so every object gets the same thin, slightly wobbly ink line.
 export function applyHandDrawnStyle({scene,room,renderer,sun,fill,sky,THREE},{
-  relight=true,ink='#3b2d22',paper='#e0d8c6',paperEdge='#cbc0aa',inkWidth=.85
+  relight=true,ink='#3b2d22',paper='#e0d8c6',paperEdge='#cbc0aa',inkWidth=.85,transparent=false,
+  // Screen-space ink outlines alias and shimmer when the camera moves; set
+  // false to keep the toon wash / paper look without those strokes.
+  drawInk=true
 }={}){
   // Soft two-step cel ramp. Coordinates follow three's toon lookup:
   // x = dot(N,L)*.5+.5, so x<.5 faces away from the sun.
@@ -56,11 +59,11 @@ export function applyHandDrawnStyle({scene,room,renderer,sun,fill,sky,THREE},{
     const w=Math.max(1,size.x),h=Math.max(1,size.y);
     if(colorTarget&&colorTarget.width===w&&colorTarget.height===h)return;
     colorTarget?.dispose();normalTarget?.dispose();
+    // With ink off, lean on MSAA of the color buffer alone — no jagged outline buffer.
     colorTarget=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,samples:4});
-    // Multisampled too: the resolve averages normals and depth across each
-    // pixel, so edges found from it carry sub-pixel coverage instead of
-    // stair-stepping (a depth texture can't be multisampled, hence 1/z in blue).
-    normalTarget=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,samples:4});
+    // Normals stay single-sample. Multisampling them smears each edge across
+    // several pixels, and the ink then paints that smear as a fuzzy stroke.
+    normalTarget=drawInk?new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,samples:0}):null;
     composite.uniforms.resolution.value.set(w,h);
   }
   // Octahedral view normal in rg, inverse view depth in b, coverage in a.
@@ -95,6 +98,7 @@ export function applyHandDrawnStyle({scene,room,renderer,sun,fill,sky,THREE},{
       float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
       float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p*=2.03;a*=.5;}return v;}
+      #ifdef DRAW_INK
       vec2 octWrap(vec2 v){return(1.-abs(v.yx))*vec2(v.x>=0.?1.:-1.,v.y>=0.?1.:-1.);}
       // Resolved samples are coverage-weighted against the empty background,
       // so un-premultiply before decoding. xyz = normal, w = inverse depth.
@@ -111,23 +115,30 @@ export function applyHandDrawnStyle({scene,room,renderer,sun,fill,sky,THREE},{
         // Inverse depth is linear across a plane in screen space, so flat
         // surfaces seen at grazing angles stay clean and only real steps ink.
         float dEdge=(abs(l.w+rr.w-2.*c.w)+abs(d.w+u.w-2.*c.w))/max(c.w,.0005)*ca;
-        return max(max(smoothstep(.55,1.05,nEdge),smoothstep(.012,.032,dEdge)),smoothstep(.4,.9,sil));
+        return max(max(smoothstep(.82,.96,nEdge),smoothstep(.018,.026,dEdge)),smoothstep(.62,.82,sil));
       }
       float inkAt(vec2 uv,float r){
         vec2 p=1./resolution;
-        return .5*(edgeAt(uv+vec2(-.25,-.25)*p,r)+edgeAt(uv+vec2(.25,.25)*p,r));
+        return .5*(edgeAt(uv+vec2(-.2,-.2)*p,r)+edgeAt(uv+vec2(.2,.2)*p,r));
       }
+      #endif
       void main(){
         vec2 px=vUv*resolution/pixelRatio;
-        // Hand wobble: lines drift slightly along slow noise, like a pen stroke.
-        vec2 wob=(vec2(fbm(px/46.),fbm(px/46.+19.7))-.5)*1.6*pixelRatio/resolution;
-        float ink=inkAt(vUv+wob,inkWidth*pixelRatio);
-        float wide=edgeAt(vUv,2.6*pixelRatio);
-        // Gentle pen pressure; screen-fixed gaps would crawl along lines as the view turns.
-        ink*=.82+.18*fbm(px/30.+3.1);
         vec4 sceneColor=texture2D(tColor,vUv);
+        #ifdef DRAW_INK
+        // A very small drift, so the stroke stays a line instead of a furry edge.
+        vec2 wob=(vec2(fbm(px/90.),fbm(px/90.+19.7))-.5)*.35*pixelRatio/resolution;
+        float ink=inkAt(vUv+wob,inkWidth*pixelRatio);
+        float wide=edgeAt(vUv,1.35*pixelRatio);
+        ink*=.96+.04*fbm(px/48.+3.1);
         float mask=texture2D(tNormal,vUv).a;
+        #else
+        float ink=0.;float wide=0.;float mask=sceneColor.a;
+        #endif
         vec3 c=sceneColor.rgb;
+        #ifdef TRANSPARENT
+          c/=max(sceneColor.a,.001);
+        #endif
         #ifdef TONE_MAPPING
           c=toneMapping(c);
         #endif
@@ -137,18 +148,31 @@ export function applyHandDrawnStyle({scene,room,renderer,sun,fill,sky,THREE},{
         // A touch more saturation, like flat gouache fills.
         c=mix(vec3(lum),c,1.1);
         // Watercolor pigment pools at shape edges and granulates on paper.
-        c*=1.-.10*wide*mask;
-        float grain=fbm(px/2.2)*.6+fbm(px/9.)*.4;
-        c*=.93+.1*grain;
-        // Paper background with a soft vignette.
-        vec2 q=vUv-.5;
-        vec3 paper=mix(paperColor,paperEdge,smoothstep(.25,.85,length(q*vec2(1.,.9))));
-        paper*=.95+.08*grain;
-        vec3 col=mix(paper,c,clamp(mask+sceneColor.a*(1.-mask),0.,1.));
-        col=mix(col,inkColor,clamp(ink,0.,1.)*.88);
-        gl_FragColor=vec4(col,1.);
-        #include <colorspace_fragment>
+        c*=1.-.035*wide*mask;
+        float grain=fbm(px/3.6)*.55+fbm(px/16.)*.45;
+        c*=.975+.035*grain;
+        #ifdef TRANSPARENT
+          // Over the page background: coverage becomes alpha and the ink keeps
+          // its own alpha, so silhouettes stay inked against empty space.
+          float cover=clamp(max(mask,sceneColor.a),0.,1.);
+          float k=clamp(ink,0.,1.)*.96;
+          float a=k+cover*(1.-k);
+          vec3 col=(inkColor*k+clamp(c,0.,1.)*cover*(1.-k))/max(a,.001);
+          vec4 encoded=linearToOutputTexel(vec4(col,1.));
+          gl_FragColor=vec4(encoded.rgb*a,a);
+        #else
+          // Paper background with a soft vignette.
+          vec2 q=vUv-.5;
+          vec3 paper=mix(paperColor,paperEdge,smoothstep(.25,.85,length(q*vec2(1.,.9))));
+          paper*=.95+.08*grain;
+          vec3 col=mix(paper,c,clamp(mask+sceneColor.a*(1.-mask),0.,1.));
+          col=mix(col,inkColor,clamp(ink,0.,1.)*.96);
+          gl_FragColor=vec4(col,1.);
+          #include <colorspace_fragment>
+        #endif
       }`,
+    defines:{...(transparent?{TRANSPARENT:''}:{}),...(drawInk?{DRAW_INK:''}:{})},
+    transparent,premultipliedAlpha:transparent,
     depthTest:false,depthWrite:false
   });
   const quadScene=new THREE.Scene();
@@ -169,29 +193,41 @@ export function applyHandDrawnStyle({scene,room,renderer,sun,fill,sky,THREE},{
     const s=geometry.boundingBox.getSize(new THREE.Vector3()).multiply(mesh.getWorldScale(new THREE.Vector3())).toArray().sort((a,b)=>a-b);
     return mesh.userData.inkSliver=s[1]<.03&&s[2]>.25;
   }
+  // Translucent washes, contact shadows and glass get no outline; a material
+  // that is merely flagged transparent but fully opaque (a fading copy at its
+  // start) still draws like a solid object.
+  function washed(m){
+    if(!m)return false;
+    if(m.isShadowMaterial)return true;
+    return m.transparent&&(m.opacity<.99||m.blending!==THREE.NormalBlending||m.depthWrite===false);
+  }
   renderer.render=(target,camera)=>{
-    if(target!==scene||renderer.getRenderTarget()!==null){baseRender(target,camera);return;}
+    if(target!==scene){baseRender(target,camera);return;}
     ensureTargets();
+    // The composite lands in whatever target was active (the canvas, or a
+    // capture texture) and honors autoClear, so it can layer over a backdrop.
+    const output=renderer.getRenderTarget();
     const clear=renderer.getClearColor(new THREE.Color()),clearAlpha=renderer.getClearAlpha();
     renderer.setClearColor(0x000000,0);
     renderer.setRenderTarget(colorTarget);renderer.clear();baseRender(scene,camera);
-    // Normal/depth pass: skip translucent washes, contact shadows and glass.
-    hidden.length=0;
-    scene.traverse(object=>{
-      if(!object.visible)return;
-      if(object.isLine||object.isPoints){object.visible=false;hidden.push(object);return;}
-      if(!object.isMesh)return;
-      const m=Array.isArray(object.material)?object.material[0]:object.material;
-      if(m&&(m.transparent||m.isShadowMaterial)||isSliver(object)){object.visible=false;hidden.push(object);}
-    });
-    scene.overrideMaterial=normalMaterial;
-    renderer.setRenderTarget(normalTarget);renderer.clear();baseRender(scene,camera);
-    scene.overrideMaterial=null;
-    for(const object of hidden)object.visible=true;
-    renderer.setRenderTarget(null);
+    if(drawInk&&normalTarget){
+      hidden.length=0;
+      scene.traverse(object=>{
+        if(!object.visible)return;
+        if(object.isLine||object.isPoints){object.visible=false;hidden.push(object);return;}
+        if(!object.isMesh)return;
+        const m=Array.isArray(object.material)?object.material[0]:object.material;
+        if(washed(m)||isSliver(object)){object.visible=false;hidden.push(object);}
+      });
+      scene.overrideMaterial=normalMaterial;
+      renderer.setRenderTarget(normalTarget);renderer.clear();baseRender(scene,camera);
+      scene.overrideMaterial=null;
+      for(const object of hidden)object.visible=true;
+    }
+    renderer.setRenderTarget(output);
     renderer.setClearColor(clear,clearAlpha);
     const u=composite.uniforms;
-    u.tColor.value=colorTarget.texture;u.tNormal.value=normalTarget.texture;u.pixelRatio.value=renderer.getPixelRatio();
+    u.tColor.value=colorTarget.texture;u.tNormal.value=normalTarget?.texture||null;u.pixelRatio.value=renderer.getPixelRatio();
     baseRender(quadScene,quadCamera);
   };
   return composite.uniforms;
