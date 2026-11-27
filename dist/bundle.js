@@ -61407,7 +61407,7 @@ const C={
   white:'#f1eee6',cream:'#e7dbc4',slate:'#5c7386',mustard:'#d5a24d',terracotta:'#b96b42',
   charcoal:'#35322f',steel:'#55524d',leaf:'#6e9a4b',leafLight:'#8db65b',leafDark:'#4e7838'
 };
-const ROOM_LABELS={photos:'照片墙 · 相册',map:'中国地图 · 旅行',screen:'幕布 · 放映厅',guitar:'吉他',studio:'录音台',bird:'小鸟 · 导览',vase:'桌上的花'};
+const ROOM_LABELS={photos:'照片墙 · 相册',map:'中国地图 · 旅行',screen:'幕布 · 放映厅',guitar:'吉他',studio:'录音台',gumball:'美食扭蛋机',bird:'小鸟 · 导览',vase:'桌上的花'};
 
 // Small framed paintings and photo prints, drawn with a loose ink outline.
 function inkOutline(ctx,W,H,width=5){ctx.strokeStyle=C.ink;ctx.lineWidth=width;ctx.globalAlpha=.75;ctx.strokeRect(width/2,width/2,W-width,H-width);ctx.globalAlpha=1;}
@@ -61814,6 +61814,69 @@ function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTexture=null
   }
   contact(room,.4,.75,1.6,2.4,.24,FLOOR+.03);
 
+  // Same machine as the gumball page, shrunk onto the rug beside the table.
+  const gumball=group(room,1.32,FLOOR,.55,{id:'gumball',name:'Gumball machine',ry:.55});
+  gumball.scale.setScalar(.24);
+  {
+    const blue=M('#6f8fb0',{roughness:.46}),blueDark=M('#547494',{roughness:.42}),cream=M('#f5ead6',{roughness:.62});
+    const chrome=M('#cfd6dc',{roughness:.28,metalness:.72}),dark=M('#3c2b27',{roughness:.55}),navy=M('#3f4660',{roughness:.4});
+    function roundedRect(w,h,r){
+      const s=new THREE.Shape(),x=-w/2,y=-h/2;
+      s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);
+      s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+      s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);
+      s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);s.closePath();return s;
+    }
+    function extrude(shape,depth){return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:.04,bevelSize:.04,bevelSegments:2,curveSegments:8});}
+    const baseGeo=extrude(roundedRect(2.42,1.92,.3),.14);baseGeo.rotateX(-Math.PI/2);
+    add(gumball,baseGeo,cream,0,0,0);
+    const bodyGeo=extrude(roundedRect(1.94,1.3,.18),1.18);bodyGeo.translate(0,0,-.59);
+    add(gumball,bodyGeo,blue,0,.79,0);
+    cyl(gumball,0,1.5,0,.78,.84,.15,blueDark,32);
+    const lip=add(gumball,new THREE.TorusGeometry(.8,.045,8,24),blueDark,0,1.575,0);lip.rotation.x=Math.PI/2;
+    const candyColors=['#e8635a','#f0a24e','#f2d05f','#86bd7d','#6ea8d8','#a88bd4','#efa7bd','#f3ead7'];
+    const ballR=.104,ballGeo=new THREE.SphereGeometry(ballR,10,8);
+    const candy=candyColors.map(color=>M(color,{roughness:.32,metalness:.02}));
+    // A mound sitting on the collar, with empty glass above it.
+    const spots=[];
+    for(let layer=0;layer<4;layer++){
+      const y=1.60+ballR+layer*ballR*1.55,dy=y-2.08;
+      const bowl=Math.sqrt(Math.max(0,.8*.8-dy*dy));
+      const heap=bowl*[.9,.58,.32,.12][layer];
+      const place=(x,z)=>{if(x*x+dy*dy+z*z<(.8-ballR*.4)**2)spots.push([x,y,z]);};
+      place(0,0);
+      for(let ring=1;ring*ballR*2.05<heap;ring++){
+        const rad=ring*ballR*2.05,n=Math.max(5,Math.round(Math.PI*rad/ballR));
+        for(let i=0;i<n;i++){const a=(i+(layer%2)*.5)/n*Math.PI*2;place(Math.cos(a)*rad,Math.sin(a)*rad);}
+      }
+    }
+    spots.forEach(([x,y,z],i)=>{const mesh=add(gumball,ballGeo,candy[i%candy.length],x,y,z);mesh.castShadow=false;});
+    const glass=add(gumball,new THREE.SphereGeometry(.92,24,18),new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.04,transparent:true,opacity:.16,depthWrite:false}),0,2.08,0);
+    glass.castShadow=glass.receiveShadow=false;glass.renderOrder=4;
+    cyl(gumball,0,3,0,.33,.37,.1,blueDark,24);
+    const lid=sphere(gumball,0,3.08,0,.33,.11,.33,blue,16,10);
+    sphere(gumball,0,3.16,0,.11,.11,.11,blueDark,12,10);
+    const plate=canvasTexture((ctx,w,h)=>{
+      const round=(x,y,bw,bh,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+bw,y,x+bw,y+bh,r);ctx.arcTo(x+bw,y+bh,x,y+bh,r);ctx.arcTo(x,y+bh,x,y,r);ctx.arcTo(x,y,x+bw,y,r);ctx.closePath();};
+      ctx.clearRect(0,0,w,h);ctx.fillStyle='#fbf1dc';round(0,0,w,h,28);ctx.fill();
+      ctx.strokeStyle='#e8d7bd';ctx.lineWidth=6;round(10,10,w-20,h-20,22);ctx.stroke();
+      ctx.fillStyle='#4a3f33';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 64px "Songti SC",serif';ctx.fillText('美食扭蛋机',w/2,h*.42);
+      ctx.fillStyle='#8a7a66';ctx.font='500 22px Georgia,serif';ctx.fillText('GUMBALLS',w/2,h*.72);
+    },512,220);
+    const nameplate=add(gumball,new THREE.PlaneGeometry(.86,.37),new THREE.MeshBasicMaterial({map:plate,transparent:true,toneMapped:false}),0,.99,.66);
+    nameplate.castShadow=nameplate.receiveShadow=false;
+    const coin=box(gumball,.73,.97,.68,.16,.26,.04,chrome,.03);coin.castShadow=true;
+    box(gumball,.73,.95,.71,.03,.1,.02,dark,0);
+    const knob=cyl(gumball,.73,.41,.66,.23,.23,.07,chrome,20);knob.rotation.x=Math.PI/2;
+    const face=cyl(gumball,.73,.41,.72,.19,.19,.08,navy,20);face.rotation.x=Math.PI/2;
+    sphere(gumball,.73,.41,.78,.045,.045,.045,chrome,8,6);
+    box(gumball,0,.36,.66,.42,.44,.04,dark,.04);
+    box(gumball,0,.2,.82,.6,.055,.34,chrome,.01);
+    box(gumball,0,.23,.98,.6,.06,.03,blueDark,0);
+    contact(gumball,0,0,2.8,2.3,.2,.02);
+    lid.castShadow=true;
+  }
+
   const seats=[];
   for(const [x,z,color,seed] of [[-2.2,1.55,C.tealDeep,31],[-.98,1.55,C.mustard,32]]){
     const seat=group(room,x,FLOOR+.024,z,{name:'Floor cushion',ry:Math.atan2(x-PROJECTION_X,3.232+z)});
@@ -62129,12 +62192,12 @@ function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTexture=null
   return {
     objects,lights:{sky,key,fill,sun},track,applyMood,setMapPins,baseShadow,
     map,mapSurface,screen,filmPlane,film,drawDefaultFilm,SCREEN_CENTER,
-    photoWall,pegboard,guitar,guitarPortal,studio,headphones,bird,birdCharacter,
+    photoWall,pegboard,guitar,guitarPortal,studio,headphones,gumball,bird,birdCharacter,
     house:birdCharacter.group.parent,
     popUp:{
       leftWall:[leftWall],backWall:[backWall,screen,headphones,photoWall],
       // Order matters to the pop-up: the sofa folds sideways, the birdhouse forwards.
-      furniture:[sofa,console,studio,table,guitar,stool,bird,...seats,crate,floorBulb.parent,tallPlant,cornerPlant],
+      furniture:[sofa,console,studio,table,gumball,guitar,stool,bird,...seats,crate,floorBulb.parent,tallPlant,cornerPlant],
       floor:[floorBox]
     }
   };
@@ -62332,7 +62395,7 @@ function createRoom(container, onSelect, {projection=false}={}) {
   const built=buildIllustratedRoom({scene,room,renderer,screenTexture:projectionPlayer.texture,
     onChange:()=>{sceneDirty=true;renderer.shadowMap.needsUpdate=true;}});
   const {map,screen,photoWall,pegboard,guitar,bird,house,birdCharacter,baseShadow}=built;
-  const mapPlane=built.mapSurface,screenImage=built.filmPlane,guitarPortal=built.guitarPortal;
+  const mapPlane=built.mapSurface,screenImage=built.filmPlane,guitarPortal=built.guitarPortal,gumball=built.gumball;
   const ink=applyHandDrawnStyle({scene,room,renderer,...built.lights,THREE},{relight:false,ink:'#3a2a1f',inkWidth:.95,transparent:true,drawInk:false});
   built.track(ink.warmShadow,'value',.12);
   // The cinema's copy of the room is always screened at night.
@@ -62443,7 +62506,7 @@ function createRoom(container, onSelect, {projection=false}={}) {
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
   let active=!projection,last=0;
   function render(time){
-    requestAnimationFrame(render);if(document.hidden||!active){roomLife.pause();birdTour.pause();return;}if(time-last<(['screen','map','guitar'].includes(featureFocus?.id)?12:28))return;last=time;
+    requestAnimationFrame(render);if(document.hidden||!active){roomLife.pause();birdTour.pause();return;}if(time-last<(['screen','map','guitar','gumball'].includes(featureFocus?.id)?12:28))return;last=time;
     stepMood(time);
     if(!projection&&!openingMode&&!featureFocus)controls.update();
     birdTour.update(time,reducedLife.matches);
@@ -62466,6 +62529,16 @@ function createRoom(container, onSelect, {projection=false}={}) {
   function zoom(delta){const distance=THREE.MathUtils.clamp(camera.position.distanceTo(controls.target)/delta,controls.minDistance,controls.maxDistance);camera.position.sub(controls.target).setLength(distance).add(controls.target);controls.update();sceneDirty=true;}
   function beginFeatureFocus(id){
     birdTour.end();tourCue=false;
+    if(id==='gumball'&&gumball&&!openingMode){
+      endFeatureFocus();
+      const damping=controls.enableDamping;controls.enableDamping=false;controls.update();controls.enableDamping=damping;
+      scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+      const aim=gumball.localToWorld(new THREE.Vector3(0,1.55,0));
+      const offset=camera.position.clone().sub(aim);
+      const endDist=Math.max(1.35,Math.min(offset.length()*.42,2.15));
+      featureFocus={id,dolly:true,position:camera.position.clone(),up:camera.up.clone(),target:controls.target.clone(),zoomRatio,enabled:controls.enabled,interactive,view:camera.view?{...camera.view}:null,fov:camera.fov,far:camera.far,destination:aim.clone().addScaledVector(offset.normalize(),endDist),aim,progress:0,overlayLayers:[]};
+      controls.enabled=false;interactive=false;tap.reset();selectObject(null);drawFeatureFocus(0);return true;
+    }
     const portal={map:mapPlane,photos:pegboard.face,screen:screenImage,guitar:guitarPortal}[id];if(!portal||openingMode)return false;
     endFeatureFocus();
     const damping=controls.enableDamping;controls.enableDamping=false;controls.update();controls.enableDamping=damping;
@@ -62477,6 +62550,14 @@ function createRoom(container, onSelect, {projection=false}={}) {
   function drawFeatureFocus(progress){
     if(!featureFocus)return;const focus=featureFocus;
     focus.progress=THREE.MathUtils.clamp(progress,0,1);
+    if(focus.dolly){
+      const w=container.clientWidth,h=container.clientHeight,p=focus.progress;
+      camera.position.lerpVectors(focus.position,focus.destination,p);
+      controls.target.lerpVectors(focus.target,focus.aim,p);
+      camera.up.lerpVectors(focus.up,new THREE.Vector3(0,1,0),p).normalize();
+      camera.setViewOffset(w,h,THREE.MathUtils.lerp(focus.view?.offsetX||0,0,p),THREE.MathUtils.lerp(focus.view?.offsetY||0,0,p),w,h);
+      camera.lookAt(controls.target);camera.updateMatrixWorld(true);sceneDirty=true;return;
+    }
     const center=focus.portal.localToWorld(focus.localCenter.clone());
     if(focus.id==='screen'){
       // Match the projection page's lens as well as its eye point. Matching
@@ -65116,6 +65197,40 @@ function createStudioApp({onOpen,onClose}){
   };
 }
 
+function createGumballApp({onOpen,onClose}){
+  const page=document.getElementById('gumball-page'),frame=document.getElementById('gumball-frame');
+  let opened=false;
+  function open(updateURL=true){
+    if(updateURL){location.hash='#gumball';return;}
+    if(opened)return;
+    opened=true;
+    if(!frame.src||frame.src==='about:blank')frame.src='gumball.html?embed=1&v=2';
+    page.hidden=false;onOpen?.();
+  }
+  async function close(updateURL=true){
+    if(!opened)return true;
+    opened=false;page.hidden=true;tell({type:'gumball-list',open:false});setChrome(false);
+    if(updateURL)history.replaceState(null,'',location.pathname+location.search);
+    onClose?.();return true;
+  }
+  const resetBtn=document.getElementById('gumball-reset'),listBtn=document.getElementById('gumball-list');
+  let listOpen=false;
+  function tell(data){frame.contentWindow?.postMessage(data,location.origin);}
+  function setChrome(open,root=true){
+    listOpen=open;resetBtn.hidden=!open||!root;
+    listBtn.textContent=open?'关闭':'内容清单';
+    listBtn.setAttribute('aria-label',open?'关闭清单':'内容清单');
+  }
+  document.getElementById('gumball-back').onclick=()=>close();
+  listBtn.onclick=()=>{const open=!listOpen;setChrome(open,true);tell({type:'gumball-list',open});};
+  resetBtn.onclick=()=>tell({type:'gumball-reset'});
+  window.addEventListener('message',event=>{
+    if(event.origin!==location.origin||event.source!==frame.contentWindow||event.data?.type!=='gumball-list-state')return;
+    setChrome(!!event.data.open,event.data.root!==false);
+  });
+  return {ready:Promise.resolve(),open,close,fit(){},isOpen:()=>opened,isReady:()=>true,isWorking:()=>false};
+}
+
 // A hinged 3D letter carries the live room, then the same canvas enters home.
 function createOpening({room,roomContainer,onComplete}){
   const el=id=>document.getElementById(id),root=el('opening-page'),slot=el('opening-room-slot'),flight=el('opening-flight');
@@ -65231,7 +65346,7 @@ function createPageTransition({room,home,hideHome}){
         if(operation!==op||!isCurrent()){if(operation===op)cancel();return false;}
         if(prepareError)throw prepareError;
       }
-      const flew=await animate(focused?(shelf?960:cinematicMatch?1080:820):160,p=>room?.featureFocusProgress(cinematicMatch?p*p*p*(p*(p*6-15)+10):p*p*(3-2*p)),token);
+      const flew=await animate(focused?(entrance==='gumball'?1100:shelf?960:cinematicMatch?1080:820):160,p=>room?.featureFocusProgress(cinematicMatch?p*p*p*(p*(p*6-15)+10):p*p*(3-2*p)),token);
       await Promise.race([prepared,op.cancelled]);
       if(!flew||operation!==op||!isCurrent()){if(operation===op)cancel();return false;}
       if(prepareError)throw prepareError;
@@ -65416,7 +65531,7 @@ document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.datase
 installDateSelect('album-date');
 installDateSelect('memory-date');
 const OBJECTS={guitar:{name:'吉他',icon:'music'},studio:{name:'录音台',icon:'mic'},screen:{name:'幕布',icon:'film'},photos:{name:'照片墙',icon:'photo'},vase:{name:'花瓶',icon:'vase'},bird:{name:'小鸟屋',icon:'home'},sofa:{name:'沙发',icon:'heart'}};
-let albumRoomPages=[],memories=[],selectedId=null,roomView,birdTour,travelApp,albumApp,cinemaApp,studioApp,openingApp,pageTransition,editingId=null,formObjectId=null,draftPhoto=null,photoTask=null,photoGeneration=0,storageReady=false,memoryDirty=false,memorySaving=false,importing=false;
+let albumRoomPages=[],memories=[],selectedId=null,roomView,birdTour,travelApp,albumApp,cinemaApp,studioApp,gumballApp,openingApp,pageTransition,editingId=null,formObjectId=null,draftPhoto=null,photoTask=null,photoGeneration=0,storageReady=false,memoryDirty=false,memorySaving=false,importing=false;
 let nightChoice=false;try{nightChoice=localStorage.getItem('little-us-mood')==='night';}catch{}
 function localDate(){const now=new Date();return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;}
 let toastTimer;
@@ -65437,7 +65552,7 @@ function renderObject(){
   const edit=addText(card,'button','编辑');edit.type='button';edit.className='object-edit';edit.setAttribute('aria-label','编辑'+object.name+'的回忆');edit.onclick=()=>openForm(selectedId,record);
   $('object-memories').append(card);
 }
-function selectObject(id,hit){if(pageTransition?.isActive())return;if(hit?.action==='bird-tour'){if(!birdTour?.isActive()){if(modalOpen())return;$('object-panel').hidden=true;birdTour?.start();}return;}birdTour?.cancel();const route={photos:'#album',map:'#map',screen:'#cinema',studio:'#studio'}[id];if(route){location.hash=route;return;}if(!OBJECTS[id])return;selectedId=id;roomView?.selectObject(id);renderObject();$('object-panel').hidden=false;}
+function selectObject(id,hit){if(pageTransition?.isActive())return;if(hit?.action==='bird-tour'){if(!birdTour?.isActive()){if(modalOpen())return;$('object-panel').hidden=true;birdTour?.start();}return;}birdTour?.cancel();const route={photos:'#album',map:'#map',screen:'#cinema',studio:'#studio',gumball:'#gumball'}[id];if(route){location.hash=route;return;}if(!OBJECTS[id])return;selectedId=id;roomView?.selectObject(id);renderObject();$('object-panel').hidden=false;}
 function renderMemories(){renderObject();}
 async function refreshMemories(){renderMemories();try{await roomView?.setPhotos(memories);}catch(error){console.warn(error);toast('照片预览加载失败，请刷新。');}}
 function showDraftPhoto(){ $('photo-preview').hidden=!draftPhoto;$('upload-placeholder').hidden=!!draftPhoto;$('remove-photo').hidden=!draftPhoto;if(draftPhoto)$('photo-preview').src=draftPhoto;else $('photo-preview').removeAttribute('src');}
@@ -65541,7 +65656,7 @@ async function requestImport(){
 }
 if($('backup-file'))$('backup-file').onchange=async()=>{
   const file=$('backup-file').files[0];if(!file||importing)return;
-  importing=true;for(const id of ['app','travel-page','album-page','cinema-page','studio-page'])$(id).inert=true;
+  importing=true;for(const id of ['app','travel-page','album-page','cinema-page','studio-page','gumball-page'])$(id).inert=true;
   try{
     await Promise.all([memoryReady,travelApp.ready,albumApp.ready,cinemaApp.ready,studioApp.ready]);if(!storageReady||!travelApp.isReady()||!albumApp.isReady()||!cinemaApp.isReady()||!studioApp.isReady())throw new Error('当前浏览器无法保存数据，暂不能导入。');
     if(file.size>150*1024*1024)throw new Error('备份超过 150 MB，请拆分后再导入。');
@@ -65554,7 +65669,7 @@ if($('backup-file'))$('backup-file').onchange=async()=>{
     const mergedCinema=mergeCinema(cinemaApp.getRecord(),incoming.cinema),mergedStudio=incomingStudio(incoming);
     await saveFullBackup(mergedMemories,mergedJourneys,mergedAlbums,mergedCinema);memories=mergedMemories;travelApp.replaceRecords(mergedJourneys);updateMapPins();albumApp.replaceRecords(mergedAlbums);await cinemaApp.replaceRecord(mergedCinema);if(mergedStudio)await studioApp.replaceRecord(mergedStudio);await refreshMemories();backupToast('备份已合并');
   }catch(error){backupToast(error instanceof SyntaxError?'这个文件不是有效的回忆备份。':error.message||'导入失败，请重试。');}
-  finally{importing=false;for(const id of ['app','travel-page','album-page','cinema-page','studio-page'])$(id).inert=false;$('backup-file').value='';routePage();}
+  finally{importing=false;for(const id of ['app','travel-page','album-page','cinema-page','studio-page','gumball-page'])$(id).inert=false;$('backup-file').value='';routePage();}
 };
 
 try{
@@ -65596,7 +65711,7 @@ function hideRoomForPage(force=false){
   $('app').hidden=true;roomView?.setActive(false);
 }
 function restoreRoom(){
-  if(pageTransition?.isActive()||openingApp?.isActive()||travelApp?.isOpen()||albumApp?.isOpen()||cinemaApp?.isOpen()||studioApp?.isOpen())return;
+  if(pageTransition?.isActive()||openingApp?.isActive()||travelApp?.isOpen()||albumApp?.isOpen()||cinemaApp?.isOpen()||studioApp?.isOpen()||gumballApp?.isOpen())return;
   $('app').hidden=false;updateMapPins();roomView?.setActive(true);
 }
 travelApp=createTravelApp({compressPhoto,icon,onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
@@ -65604,6 +65719,7 @@ travelApp.ready.then(updateMapPins);
 albumApp=createAlbumApp({compressPhoto,onCoverChange:(pages,coverPhoto)=>{albumRoomPages=pages;return roomView?.setAlbumPages(pages,coverPhoto);},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
 cinemaApp=createCinemaApp({compressPhoto,onCoverChange:src=>roomView?.setProjectionPhoto(src),getRoomPhotos:async()=>{await memoryReady;return memories;},getAlbumPages:async()=>{await albumApp.ready;return albumRoomPages;},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
 studioApp=createStudioApp({onOpen:hideRoomForPage,onClose:restoreRoom});
+gumballApp=createGumballApp({onOpen:hideRoomForPage,onClose:restoreRoom});
 pageTransition=createPageTransition({room:roomView,home:$('app'),hideHome:()=>hideRoomForPage(true)});
 async function enterFeature(api,hash,entrance,pageId,focusId){
   birdTour?.cancel();
@@ -65617,6 +65733,7 @@ async function routePage(){
     if(importing||openingApp?.isActive())return;
     if($('memory-dialog').open&&!await closeMemoryForm()){history.replaceState(null,'',location.pathname+location.search);return;}
     if(location.hash!=='#studio'&&!await studioApp.close(false)){history.replaceState(null,'','#studio');return;}
+    if(location.hash!=='#gumball'&&!await gumballApp.close(false)){history.replaceState(null,'','#gumball');return;}
     if(location.hash!=='#cinema'&&!await cinemaApp.close(false)){history.replaceState(null,'','#cinema');return;}
     showMood(nightChoice);
     if(location.hash==='#album'){
@@ -65633,6 +65750,10 @@ async function routePage(){
       if(!await albumApp.close(false)){history.replaceState(null,'','#album');return;}
       if(!await travelApp.close(false)){history.replaceState(null,'','#map');return;}
       await enterFeature(studioApp,'#studio','studio','studio-page','studio-add');
+    }else if(location.hash==='#gumball'){
+      if(!await albumApp.close(false)){history.replaceState(null,'','#album');return;}
+      if(!await travelApp.close(false)){history.replaceState(null,'','#map');return;}
+      await enterFeature(gumballApp,'#gumball','gumball','gumball-page','gumball-back');
     }else{
       if(!await albumApp.close(false)){history.replaceState(null,'','#album');return;}
       if(!await travelApp.close(false)){history.replaceState(null,'','#map');return;}

@@ -7,7 +7,7 @@
   <meta name="description" content="一间装着音乐、电影和我们的小小 3D 回忆屋。">
   <title>雪海小屋</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%235f86ad'/%3E%3Cpath d='M10 20L20 10l10 10v12H10z' fill='none' stroke='%23fff9ed' stroke-width='2.5'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=8c4350dfb923">
+  <link rel="stylesheet" href="./style.css?v=230681ee08d1">
 </head>
 <body>
   <section id="opening-page" class="opening-page" role="dialog" aria-modal="true" aria-label="给我们的一封信">
@@ -18,7 +18,7 @@
     <p class="opening-footnote">点击封蜡，拆开这封信</p><div id="opening-flight" class="opening-flight" hidden aria-hidden="true"></div><noscript>请开启 JavaScript 来拆信和进入小屋。</noscript>
   </section>
   <main id="app" inert>
-    <div id="scene" role="img" aria-label="温暖的三维情侣小屋，包含吉他、桌面立式话筒、投影幕布、小木鸟屋、茶几、两只软矮坐枕和花瓶、房门和中国地图"></div>
+    <div id="scene" role="img" aria-label="温暖的三维情侣小屋，包含吉他、桌面立式话筒、投影幕布、小木鸟屋、茶几、地毯上的扭蛋机、两只软矮坐枕和花瓶、房门和中国地图"></div>
     <aside id="bird-tour-cue" class="bird-tour-cue" hidden aria-label="Lumi 的小屋邀请">
       <p>我是lumi，欢迎来到雪海的小屋，让我带你参观一圈吧</p>
       <div class="bird-tour-cue-actions"><button id="bird-tour-start" type="button">跟随参观</button><button id="bird-tour-explore" type="button">自由探索</button></div>
@@ -86,6 +86,10 @@
     <footer class="cinema-controls" aria-label="放映控制"><button id="cinema-prev" aria-label="上一张影院照片">‹</button><button id="cinema-play" class="cinema-play" aria-label="开始放映" aria-pressed="false"></button><button id="cinema-next" aria-label="下一张影院照片">›</button><span id="cinema-count"></span><i></i><button id="cinema-mute" aria-label="静音影院音乐" aria-pressed="false"></button></footer>
     <audio id="cinema-audio" preload="metadata" loop hidden></audio><div id="cinema-toast" role="status" aria-live="polite"></div>
   </section>
+  <section id="gumball-page" hidden aria-label="美食扭蛋机">
+    <iframe id="gumball-frame" title="美食扭蛋机"></iframe>
+    <header class="studio-topbar gumball-topbar"><button id="gumball-back" class="travel-soft-button album-icon-btn" type="button" aria-label="返回小屋"><span data-icon="back"></span></button><h1>美食扭蛋机</h1><div class="gumball-actions"><button id="gumball-reset" class="travel-soft-button" type="button" hidden>恢复示例</button><button id="gumball-list" class="travel-soft-button" type="button">内容清单</button></div></header>
+  </section>
   <section id="studio-page" hidden aria-label="录音台">
     <header class="studio-topbar"><button id="studio-back" class="travel-soft-button album-icon-btn" aria-label="返回小屋"><span data-icon="back"></span></button><h1>录音台</h1><button id="studio-add" class="travel-primary album-icon-btn" type="button" aria-label="添加视频"><span data-icon="plus"></span></button></header>
     <input id="studio-files" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime,video/x-m4v,.mp4,.webm,.ogv,.ogg,.mov,.m4v" hidden>
@@ -112,6 +116,6 @@
   <dialog id="cinema-lightbox" aria-labelledby="cinema-lightbox-title"><button id="cinema-lightbox-close" class="close-button" aria-label="关闭全屏照片" data-icon="close"></button><h2 id="cinema-lightbox-title">放映照片</h2><img id="cinema-lightbox-image" alt=""><div class="cinema-lightbox-nav"><button id="cinema-lightbox-prev" class="travel-soft-button" type="button" aria-label="上一张">← 上一张</button><span id="cinema-lightbox-index"></span><button id="cinema-lightbox-next" class="travel-soft-button" type="button" aria-label="下一张">下一张 →</button></div></dialog>
   <dialog id="cinema-editor" aria-labelledby="cinema-editor-title"><header><h2 id="cinema-editor-title">放映清单</h2><button id="cinema-editor-close" class="close-button" aria-label="关闭放映清单" data-icon="close"></button></header><form id="cinema-form"><section class="cinema-editor-section" aria-label="照片"><button type="button" class="cinema-upload" id="cinema-upload"><span data-icon="plus"></span>添加照片</button><input id="cinema-files" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><div class="cinema-drafts-rail"><div id="cinema-photo-drafts" role="list" aria-label="照片顺序"></div><div class="cinema-drafts-bar" aria-hidden="true"><div class="cinema-drafts-thumb"></div></div></div><p class="cinema-file-limit"><span id="cinema-photo-count">已上传 0 张</span></p><div class="cinema-photo-tools"><button type="button" id="cinema-samples" class="cinema-tool-btn">恢复占位图</button><button type="button" id="cinema-reverse" class="cinema-tool-btn">倒序排列</button><button type="button" id="cinema-clear-photos" class="cinema-tool-btn cinema-tool-danger">清除全部</button></div></section><section class="cinema-editor-section" aria-label="音乐"><label class="cinema-music-label" for="cinema-music-upload">音乐</label><div class="cinema-music"><span data-icon="music"></span><span id="cinema-music-name">未添加</span><button type="button" id="cinema-music-upload" class="cinema-tool-btn">添加</button><button type="button" id="cinema-music-remove" class="close-button" aria-label="移除影院音乐" data-icon="close" hidden></button></div><input id="cinema-music-file" type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/ogg,.mp3,.m4a,.wav,.ogg" hidden></section><p id="cinema-form-error" role="alert" hidden></p><div class="cinema-editor-actions"><button type="submit" id="cinema-save" class="travel-primary">保存</button></div></form></dialog>
   <dialog id="action-confirm" aria-labelledby="action-confirm-title"><h2 id="action-confirm-title"></h2><p id="action-confirm-note"></p><form method="dialog"><button id="action-confirm-cancel" value="cancel" class="travel-soft-button" autofocus>取消</button><button id="action-confirm-accept" value="accept" class="travel-primary">确认</button></form></dialog>
-  <script src="./bundle.js?v=10a6acd31bc7"></script>
+  <script src="./bundle.js?v=ecafe72830ff"></script>
 </body>
 </html>

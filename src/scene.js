@@ -54,7 +54,7 @@ export function createRoom(container, onSelect, {projection=false}={}) {
   const built=buildIllustratedRoom({scene,room,renderer,screenTexture:projectionPlayer.texture,
     onChange:()=>{sceneDirty=true;renderer.shadowMap.needsUpdate=true;}});
   const {map,screen,photoWall,pegboard,guitar,bird,house,birdCharacter,baseShadow}=built;
-  const mapPlane=built.mapSurface,screenImage=built.filmPlane,guitarPortal=built.guitarPortal;
+  const mapPlane=built.mapSurface,screenImage=built.filmPlane,guitarPortal=built.guitarPortal,gumball=built.gumball;
   const ink=applyHandDrawnStyle({scene,room,renderer,...built.lights,THREE},{relight:false,ink:'#3a2a1f',inkWidth:.95,transparent:true,drawInk:false});
   built.track(ink.warmShadow,'value',.12);
   // The cinema's copy of the room is always screened at night.
@@ -165,7 +165,7 @@ export function createRoom(container, onSelect, {projection=false}={}) {
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
   let active=!projection,last=0;
   function render(time){
-    requestAnimationFrame(render);if(document.hidden||!active){roomLife.pause();birdTour.pause();return;}if(time-last<(['screen','map','guitar'].includes(featureFocus?.id)?12:28))return;last=time;
+    requestAnimationFrame(render);if(document.hidden||!active){roomLife.pause();birdTour.pause();return;}if(time-last<(['screen','map','guitar','gumball'].includes(featureFocus?.id)?12:28))return;last=time;
     stepMood(time);
     if(!projection&&!openingMode&&!featureFocus)controls.update();
     birdTour.update(time,reducedLife.matches);
@@ -188,6 +188,16 @@ export function createRoom(container, onSelect, {projection=false}={}) {
   function zoom(delta){const distance=THREE.MathUtils.clamp(camera.position.distanceTo(controls.target)/delta,controls.minDistance,controls.maxDistance);camera.position.sub(controls.target).setLength(distance).add(controls.target);controls.update();sceneDirty=true;}
   function beginFeatureFocus(id){
     birdTour.end();tourCue=false;
+    if(id==='gumball'&&gumball&&!openingMode){
+      endFeatureFocus();
+      const damping=controls.enableDamping;controls.enableDamping=false;controls.update();controls.enableDamping=damping;
+      scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+      const aim=gumball.localToWorld(new THREE.Vector3(0,1.55,0));
+      const offset=camera.position.clone().sub(aim);
+      const endDist=Math.max(1.35,Math.min(offset.length()*.42,2.15));
+      featureFocus={id,dolly:true,position:camera.position.clone(),up:camera.up.clone(),target:controls.target.clone(),zoomRatio,enabled:controls.enabled,interactive,view:camera.view?{...camera.view}:null,fov:camera.fov,far:camera.far,destination:aim.clone().addScaledVector(offset.normalize(),endDist),aim,progress:0,overlayLayers:[]};
+      controls.enabled=false;interactive=false;tap.reset();selectObject(null);drawFeatureFocus(0);return true;
+    }
     const portal={map:mapPlane,photos:pegboard.face,screen:screenImage,guitar:guitarPortal}[id];if(!portal||openingMode)return false;
     endFeatureFocus();
     const damping=controls.enableDamping;controls.enableDamping=false;controls.update();controls.enableDamping=damping;
@@ -199,6 +209,14 @@ export function createRoom(container, onSelect, {projection=false}={}) {
   function drawFeatureFocus(progress){
     if(!featureFocus)return;const focus=featureFocus;
     focus.progress=THREE.MathUtils.clamp(progress,0,1);
+    if(focus.dolly){
+      const w=container.clientWidth,h=container.clientHeight,p=focus.progress;
+      camera.position.lerpVectors(focus.position,focus.destination,p);
+      controls.target.lerpVectors(focus.target,focus.aim,p);
+      camera.up.lerpVectors(focus.up,new THREE.Vector3(0,1,0),p).normalize();
+      camera.setViewOffset(w,h,THREE.MathUtils.lerp(focus.view?.offsetX||0,0,p),THREE.MathUtils.lerp(focus.view?.offsetY||0,0,p),w,h);
+      camera.lookAt(controls.target);camera.updateMatrixWorld(true);sceneDirty=true;return;
+    }
     const center=focus.portal.localToWorld(focus.localCenter.clone());
     if(focus.id==='screen'){
       // Match the projection page's lens as well as its eye point. Matching

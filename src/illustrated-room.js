@@ -18,7 +18,7 @@ const C={
   white:'#f1eee6',cream:'#e7dbc4',slate:'#5c7386',mustard:'#d5a24d',terracotta:'#b96b42',
   charcoal:'#35322f',steel:'#55524d',leaf:'#6e9a4b',leafLight:'#8db65b',leafDark:'#4e7838'
 };
-export const ROOM_LABELS={photos:'照片墙 · 相册',map:'中国地图 · 旅行',screen:'幕布 · 放映厅',guitar:'吉他',studio:'录音台',bird:'小鸟 · 导览',vase:'桌上的花'};
+export const ROOM_LABELS={photos:'照片墙 · 相册',map:'中国地图 · 旅行',screen:'幕布 · 放映厅',guitar:'吉他',studio:'录音台',gumball:'美食扭蛋机',bird:'小鸟 · 导览',vase:'桌上的花'};
 
 // Small framed paintings and photo prints, drawn with a loose ink outline.
 export function inkOutline(ctx,W,H,width=5){ctx.strokeStyle=C.ink;ctx.lineWidth=width;ctx.globalAlpha=.75;ctx.strokeRect(width/2,width/2,W-width,H-width);ctx.globalAlpha=1;}
@@ -425,6 +425,69 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
   }
   contact(room,.4,.75,1.6,2.4,.24,FLOOR+.03);
 
+  // Same machine as the gumball page, shrunk onto the rug beside the table.
+  const gumball=group(room,1.32,FLOOR,.55,{id:'gumball',name:'Gumball machine',ry:.55});
+  gumball.scale.setScalar(.24);
+  {
+    const blue=M('#6f8fb0',{roughness:.46}),blueDark=M('#547494',{roughness:.42}),cream=M('#f5ead6',{roughness:.62});
+    const chrome=M('#cfd6dc',{roughness:.28,metalness:.72}),dark=M('#3c2b27',{roughness:.55}),navy=M('#3f4660',{roughness:.4});
+    function roundedRect(w,h,r){
+      const s=new THREE.Shape(),x=-w/2,y=-h/2;
+      s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);
+      s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+      s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);
+      s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);s.closePath();return s;
+    }
+    function extrude(shape,depth){return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:.04,bevelSize:.04,bevelSegments:2,curveSegments:8});}
+    const baseGeo=extrude(roundedRect(2.42,1.92,.3),.14);baseGeo.rotateX(-Math.PI/2);
+    add(gumball,baseGeo,cream,0,0,0);
+    const bodyGeo=extrude(roundedRect(1.94,1.3,.18),1.18);bodyGeo.translate(0,0,-.59);
+    add(gumball,bodyGeo,blue,0,.79,0);
+    cyl(gumball,0,1.5,0,.78,.84,.15,blueDark,32);
+    const lip=add(gumball,new THREE.TorusGeometry(.8,.045,8,24),blueDark,0,1.575,0);lip.rotation.x=Math.PI/2;
+    const candyColors=['#e8635a','#f0a24e','#f2d05f','#86bd7d','#6ea8d8','#a88bd4','#efa7bd','#f3ead7'];
+    const ballR=.104,ballGeo=new THREE.SphereGeometry(ballR,10,8);
+    const candy=candyColors.map(color=>M(color,{roughness:.32,metalness:.02}));
+    // A mound sitting on the collar, with empty glass above it.
+    const spots=[];
+    for(let layer=0;layer<4;layer++){
+      const y=1.60+ballR+layer*ballR*1.55,dy=y-2.08;
+      const bowl=Math.sqrt(Math.max(0,.8*.8-dy*dy));
+      const heap=bowl*[.9,.58,.32,.12][layer];
+      const place=(x,z)=>{if(x*x+dy*dy+z*z<(.8-ballR*.4)**2)spots.push([x,y,z]);};
+      place(0,0);
+      for(let ring=1;ring*ballR*2.05<heap;ring++){
+        const rad=ring*ballR*2.05,n=Math.max(5,Math.round(Math.PI*rad/ballR));
+        for(let i=0;i<n;i++){const a=(i+(layer%2)*.5)/n*Math.PI*2;place(Math.cos(a)*rad,Math.sin(a)*rad);}
+      }
+    }
+    spots.forEach(([x,y,z],i)=>{const mesh=add(gumball,ballGeo,candy[i%candy.length],x,y,z);mesh.castShadow=false;});
+    const glass=add(gumball,new THREE.SphereGeometry(.92,24,18),new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.04,transparent:true,opacity:.16,depthWrite:false}),0,2.08,0);
+    glass.castShadow=glass.receiveShadow=false;glass.renderOrder=4;
+    cyl(gumball,0,3,0,.33,.37,.1,blueDark,24);
+    const lid=sphere(gumball,0,3.08,0,.33,.11,.33,blue,16,10);
+    sphere(gumball,0,3.16,0,.11,.11,.11,blueDark,12,10);
+    const plate=canvasTexture((ctx,w,h)=>{
+      const round=(x,y,bw,bh,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+bw,y,x+bw,y+bh,r);ctx.arcTo(x+bw,y+bh,x,y+bh,r);ctx.arcTo(x,y+bh,x,y,r);ctx.arcTo(x,y,x+bw,y,r);ctx.closePath();};
+      ctx.clearRect(0,0,w,h);ctx.fillStyle='#fbf1dc';round(0,0,w,h,28);ctx.fill();
+      ctx.strokeStyle='#e8d7bd';ctx.lineWidth=6;round(10,10,w-20,h-20,22);ctx.stroke();
+      ctx.fillStyle='#4a3f33';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 64px "Songti SC",serif';ctx.fillText('美食扭蛋机',w/2,h*.42);
+      ctx.fillStyle='#8a7a66';ctx.font='500 22px Georgia,serif';ctx.fillText('GUMBALLS',w/2,h*.72);
+    },512,220);
+    const nameplate=add(gumball,new THREE.PlaneGeometry(.86,.37),new THREE.MeshBasicMaterial({map:plate,transparent:true,toneMapped:false}),0,.99,.66);
+    nameplate.castShadow=nameplate.receiveShadow=false;
+    const coin=box(gumball,.73,.97,.68,.16,.26,.04,chrome,.03);coin.castShadow=true;
+    box(gumball,.73,.95,.71,.03,.1,.02,dark,0);
+    const knob=cyl(gumball,.73,.41,.66,.23,.23,.07,chrome,20);knob.rotation.x=Math.PI/2;
+    const face=cyl(gumball,.73,.41,.72,.19,.19,.08,navy,20);face.rotation.x=Math.PI/2;
+    sphere(gumball,.73,.41,.78,.045,.045,.045,chrome,8,6);
+    box(gumball,0,.36,.66,.42,.44,.04,dark,.04);
+    box(gumball,0,.2,.82,.6,.055,.34,chrome,.01);
+    box(gumball,0,.23,.98,.6,.06,.03,blueDark,0);
+    contact(gumball,0,0,2.8,2.3,.2,.02);
+    lid.castShadow=true;
+  }
+
   const seats=[];
   for(const [x,z,color,seed] of [[-2.2,1.55,C.tealDeep,31],[-.98,1.55,C.mustard,32]]){
     const seat=group(room,x,FLOOR+.024,z,{name:'Floor cushion',ry:Math.atan2(x-PROJECTION_X,3.232+z)});
@@ -740,12 +803,12 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
   return {
     objects,lights:{sky,key,fill,sun},track,applyMood,setMapPins,baseShadow,
     map,mapSurface,screen,filmPlane,film,drawDefaultFilm,SCREEN_CENTER,
-    photoWall,pegboard,guitar,guitarPortal,studio,headphones,bird,birdCharacter,
+    photoWall,pegboard,guitar,guitarPortal,studio,headphones,gumball,bird,birdCharacter,
     house:birdCharacter.group.parent,
     popUp:{
       leftWall:[leftWall],backWall:[backWall,screen,headphones,photoWall],
       // Order matters to the pop-up: the sofa folds sideways, the birdhouse forwards.
-      furniture:[sofa,console,studio,table,guitar,stool,bird,...seats,crate,floorBulb.parent,tallPlant,cornerPlant],
+      furniture:[sofa,console,studio,table,gumball,guitar,stool,bird,...seats,crate,floorBulb.parent,tallPlant,cornerPlant],
       floor:[floorBox]
     }
   };
