@@ -38,7 +38,7 @@ export function createRoom(container, onSelect, {projection=false}={}) {
   controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_ROTATE};
   controls.minPolarAngle = 0;
   controls.maxPolarAngle = 1.2;
-  controls.minAzimuthAngle = -.72;
+  controls.minAzimuthAngle = -.5;
   controls.maxAzimuthAngle = 1.5;
   controls.update();
   controls.saveState();

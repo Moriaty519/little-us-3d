@@ -18,7 +18,7 @@ const C={
   white:'#f1eee6',cream:'#e7dbc4',slate:'#5c7386',mustard:'#d5a24d',terracotta:'#b96b42',
   charcoal:'#35322f',steel:'#55524d',leaf:'#6e9a4b',leafLight:'#8db65b',leafDark:'#4e7838'
 };
-export const ROOM_LABELS={photos:'照片墙 · 相册',map:'中国地图 · 旅行',screen:'幕布 · 放映厅',guitar:'吉他 · KTV',studio:'录音角',bird:'小鸟 · 导览',vase:'桌上的花'};
+export const ROOM_LABELS={photos:'照片墙 · 相册',map:'中国地图 · 旅行',screen:'幕布 · 放映厅',guitar:'吉他',studio:'录音台',bird:'小鸟 · 导览',vase:'桌上的花'};
 
 // Small framed paintings and photo prints, drawn with a loose ink outline.
 export function inkOutline(ctx,W,H,width=5){ctx.strokeStyle=C.ink;ctx.lineWidth=width;ctx.globalAlpha=.75;ctx.strokeRect(width/2,width/2,W-width,H-width);ctx.globalAlpha=1;}
@@ -769,7 +769,7 @@ export function createIllustratedRoom(container,{onSelect=()=>{},mapPins=[],draw
   controls.mouseButtons={LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.ROTATE,RIGHT:THREE.MOUSE.ROTATE};
   controls.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_ROTATE};
   controls.minPolarAngle=.2;controls.maxPolarAngle=1.2;
-  controls.minAzimuthAngle=-.72;controls.maxAzimuthAngle=1.5;
+  controls.minAzimuthAngle=-.5;controls.maxAzimuthAngle=1.5;
   const room=new THREE.Group();scene.add(room);
   const built=buildIllustratedRoom({scene,room,renderer,mapPins,onChange:()=>{dirty=true;}});
   const {map,mapSurface,photoWall,pegboard,film,drawDefaultFilm,SCREEN_CENTER,birdCharacter,lights:{sky,sun,fill}}=built;

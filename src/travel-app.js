@@ -6,7 +6,7 @@ import { CITY_BY_ID, cityName, findCities, journeyLoad, journeySave, journeyRemo
 const VIDEO_EXT={mp4:'video/mp4',m4v:'video/x-m4v',webm:'video/webm',ogv:'video/ogg',ogg:'video/ogg',mov:'video/quicktime'};
 function isVideoSrc(src){return typeof src==='string'&&(src.startsWith('data:video/')||src.includes('/media/视频/')||/\.(mp4|m4v|webm|ogv|ogg|mov)(\?|$)/i.test(src));}
 
-const BACK_SVG='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6M6 10h12"/></svg>';
+const BACK_SVG='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10.5 4-6 6 6 6M4.5 10h11"/></svg>';
 export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onImport}){
   const el=id=>document.getElementById(id),page=el('travel-page'),sidebar=el('travel-sidebar'),form=el('journey-form'),overlay=el('travel-drawer-overlay'),focusBack=el('travel-focus-back');
   let records=[],loaded=false,view=null,opened=false,cityId=null,recordId=null,editingId=null,chosenCity=null,draftPhotos=[],dirty=false,processing=false,saving=false,generation=0,toastTimer,focusActive=false,cityEditId=null;
@@ -283,7 +283,24 @@ export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onIm
     for(const city of results){const option=action(list,city.province+' · '+cityName(city),()=>{chooseCity(city);el('journey-upload').focus();});option.setAttribute('role','option');option.tabIndex=-1;}
   }
   function todayDate(){return new Date().toLocaleDateString('sv-SE');}
-  function draftPreviews(){const list=el('journey-photo-previews');list.replaceChildren();draftPhotos.forEach((photo,index)=>{const figure=make(list,'figure');const video=isVideoSrc(photo);const media=video?make(figure,'video'):make(figure,'img');media.src=photo;if(video){media.muted=true;media.playsInline=true;media.preload='metadata';}else media.alt=`待保存照片 ${index+1}`;const remove=action(figure,'×',()=>{draftPhotos.splice(index,1);dirty=true;draftPreviews();});remove.setAttribute('aria-label',`移除第 ${index+1} 个${video?'视频':'照片'}`);remove.disabled=processing;});}
+  async function rotateDraft(index){
+    const photo=draftPhotos[index];
+    if(!photo||isVideoSrc(photo)||processing)return;
+    const gen=++generation;
+    processing=true;el('journey-save').disabled=true;el('journey-upload').disabled=true;el('journey-error').hidden=true;draftPreviews();
+    try{
+      const image=new Image();image.src=photo;await image.decode();
+      const canvas=document.createElement('canvas');canvas.width=image.naturalHeight;canvas.height=image.naturalWidth;
+      const ctx=canvas.getContext('2d');ctx.translate(0,canvas.height);ctx.rotate(-Math.PI/2);ctx.drawImage(image,0,0);
+      const blob=await new Promise((resolve,reject)=>canvas.toBlob(file=>file?resolve(file):reject(new Error('旋转失败，请重试。')),'image/jpeg',.88));
+      if(gen!==generation)return;
+      const src=await compressPhoto(new File([blob],`journey-rotate-${Date.now()}.jpg`,{type:'image/jpeg'}));
+      if(gen!==generation||draftPhotos[index]!==photo)return;
+      draftPhotos[index]=src;dirty=true;
+    }catch(error){if(gen===generation)formError(error.message||'旋转失败，请重试。');}
+    finally{if(gen===generation){processing=false;el('journey-save').disabled=false;el('journey-upload').disabled=false;draftPreviews();}}
+  }
+  function draftPreviews(){const list=el('journey-photo-previews');list.replaceChildren();draftPhotos.forEach((photo,index)=>{const figure=make(list,'figure');const video=isVideoSrc(photo);const media=video?make(figure,'video'):make(figure,'img');media.src=photo;if(video){media.muted=true;media.playsInline=true;media.preload='metadata';}else media.alt=`待保存照片 ${index+1}`;if(!video){const rotate=action(figure,'',()=>rotateDraft(index),'journey-photo-rotate');rotate.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 2-4.5"/><path d="M4 3v4h4"/></svg>';rotate.setAttribute('aria-label',`逆时针旋转第 ${index+1} 张照片`);rotate.title='逆时针旋转 90°';rotate.disabled=processing;}const remove=action(figure,'×',()=>{draftPhotos.splice(index,1);dirty=true;draftPreviews();});remove.setAttribute('aria-label',`移除第 ${index+1} 个${video?'视频':'照片'}`);remove.disabled=processing;});}
   async function openForm(id=null,record=null){
     if(!await guard())return;if(!loaded){toast('浏览器存储不可用或尚未准备好，请稍后重试。');return;}
     closePhotoBoard();resetForm();form.reset();cityId=null;editingId=record?.id||null;chosenCity=CITY_BY_ID.get(record?.cityId||id)||null;draftPhotos=[...(record?.photos||[])];

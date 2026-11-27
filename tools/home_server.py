@@ -358,6 +358,11 @@ class HomeHandler(SimpleHTTPRequestHandler):
                         settings.pop('ktv-playlist', None)
                     else:
                         settings['ktv-playlist'] = payload['ktv']
+                if 'studio' in payload:
+                    if payload['studio'] is None:
+                        settings.pop('studio-videos', None)
+                    else:
+                        settings['studio-videos'] = payload['studio']
                 write_collection('settings', settings)
                 self.send_json({'ok': True})
             except Exception as exc:

@@ -7,7 +7,7 @@
   <meta name="description" content="一间装着音乐、电影和我们的小小 3D 回忆屋。">
   <title>雪海小屋</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%235f86ad'/%3E%3Cpath d='M10 20L20 10l10 10v12H10z' fill='none' stroke='%23fff9ed' stroke-width='2.5'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=f05e9f60a7a8">
+  <link rel="stylesheet" href="./style.css?v=8c4350dfb923">
 </head>
 <body>
   <section id="opening-page" class="opening-page" role="dialog" aria-modal="true" aria-label="给我们的一封信">
@@ -86,17 +86,32 @@
     <footer class="cinema-controls" aria-label="放映控制"><button id="cinema-prev" aria-label="上一张影院照片">‹</button><button id="cinema-play" class="cinema-play" aria-label="开始放映" aria-pressed="false"></button><button id="cinema-next" aria-label="下一张影院照片">›</button><span id="cinema-count"></span><i></i><button id="cinema-mute" aria-label="静音影院音乐" aria-pressed="false"></button></footer>
     <audio id="cinema-audio" preload="metadata" loop hidden></audio><div id="cinema-toast" role="status" aria-live="polite"></div>
   </section>
-  <section id="ktv-page" hidden aria-label="我们的 KTV 包间">
-    <div id="ktv-scene" role="img" aria-label="三维 KTV：点击屏幕正面观看视频，点击吉他拨弦"></div>
-    <header class="ktv-topbar"><button id="ktv-back" class="cinema-pill cinema-icon-btn" aria-label="返回小屋"><span data-icon="back"></span></button><h1>KTV</h1><div><button id="ktv-screen-back" class="cinema-pill cinema-icon-btn ktv-screen-back" aria-label="返回包间" hidden><span data-icon="back"></span></button><button id="ktv-edit" class="cinema-pill" aria-label="上传视频" title="上传视频"><span data-icon="upload"></span><span class="ktv-edit-label">上传视频</span></button><button id="ktv-light" class="cinema-pill ktv-icon" title="切换灯光" aria-label="切换包间灯光" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 13h6M8 16h4M7 13c0-3-3-3-3-6a6 6 0 0 1 12 0c0 3-3 3-3 6Z"/></svg></button></div></header>
-    <p id="ktv-loading" role="status">加载中…</p>
-    <footer class="ktv-bottom"><div class="cinema-controls ktv-screen-controls" aria-label="视频控制"><button id="ktv-video-play" class="cinema-play" aria-label="播放视频" aria-pressed="false"></button><span id="ktv-video-name"></span><span id="ktv-video-time" aria-live="off"></span><i></i><button id="ktv-video-mute" aria-label="静音视频" aria-pressed="false"></button></div><div class="ktv-view-controls" aria-label="包间视角"><button id="ktv-zoom-out" title="缩小" aria-label="缩小包间" data-icon="minus"></button><button id="ktv-reset" title="重置视角" aria-label="重置包间视角" data-icon="reset"></button><button id="ktv-zoom-in" title="放大" aria-label="放大包间" data-icon="plus"></button></div></footer>
-    <div id="ktv-toast" role="status" aria-live="polite"></div>
+  <section id="studio-page" hidden aria-label="录音台">
+    <header class="studio-topbar"><button id="studio-back" class="travel-soft-button album-icon-btn" aria-label="返回小屋"><span data-icon="back"></span></button><h1>录音台</h1><button id="studio-add" class="travel-primary album-icon-btn" type="button" aria-label="添加视频"><span data-icon="plus"></span></button></header>
+    <input id="studio-files" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime,video/x-m4v,.mp4,.webm,.ogv,.ogg,.mov,.m4v" hidden>
+    <div id="studio-editor" class="studio-editor" hidden>
+      <header class="studio-topbar"><button id="studio-editor-back" class="travel-soft-button album-icon-btn" type="button" aria-label="返回录音台"><span data-icon="back"></span></button><h1 id="studio-editor-title">添加视频</h1></header>
+      <form id="studio-draft" class="studio-editor-form">
+        <button type="button" id="studio-upload" class="studio-upload" aria-label="上传视频"><img id="studio-draft-cover" alt="" hidden><span id="studio-upload-hint"><span data-icon="plus"></span><span id="studio-upload-label">上传视频</span></span></button>
+        <label class="studio-field">名称<input id="studio-title" maxlength="40" placeholder="给这段视频起个名字"></label>
+        <label class="studio-field">时间<input id="studio-date" type="date" aria-label="时间"></label>
+        <p id="studio-editor-error" role="alert" hidden></p>
+        <div class="studio-editor-actions"><button type="button" id="studio-draft-delete" class="travel-soft-button" hidden>删除</button><button type="submit" id="studio-draft-save" class="travel-primary">保存</button></div>
+      </form>
+    </div>
+    <p id="studio-status" role="status"></p>
+    <p id="studio-empty" hidden>还没有视频</p>
+    <div id="studio-grid" class="studio-grid"></div>
+    <div id="studio-player" class="studio-player" hidden>
+      <button id="studio-player-close" class="close-button" aria-label="关闭视频" data-icon="close"></button>
+      <video id="studio-video" controls playsinline></video>
+      <div class="studio-player-bar"><button id="studio-prev" type="button">← 上一条</button><span id="studio-player-name"></span><button id="studio-next" type="button">下一条 →</button><button id="studio-player-edit" type="button">编辑</button><button id="studio-delete" type="button">删除</button></div>
+    </div>
+    <div id="studio-toast" role="status" aria-live="polite"></div>
   </section>
-  <dialog id="ktv-editor" aria-labelledby="ktv-editor-title"><header><h2 id="ktv-editor-title">上传视频</h2><button id="ktv-editor-close" class="close-button" aria-label="关闭上传面板" data-icon="close"></button></header><form id="ktv-form"><button type="button" class="cinema-upload" id="ktv-upload">选择视频</button><input id="ktv-files" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime,video/x-m4v,.mp4,.webm,.ogv,.ogg,.mov,.m4v" hidden><div id="ktv-video-draft" class="ktv-video-draft"></div><p id="ktv-upload-status" class="ktv-upload-status" role="status"></p><p id="ktv-form-error" role="alert" hidden></p><div class="cinema-editor-actions"><button type="submit" id="ktv-save" class="travel-primary">保存</button></div></form></dialog>
   <dialog id="cinema-lightbox" aria-labelledby="cinema-lightbox-title"><button id="cinema-lightbox-close" class="close-button" aria-label="关闭全屏照片" data-icon="close"></button><h2 id="cinema-lightbox-title">放映照片</h2><img id="cinema-lightbox-image" alt=""><div class="cinema-lightbox-nav"><button id="cinema-lightbox-prev" class="travel-soft-button" type="button" aria-label="上一张">← 上一张</button><span id="cinema-lightbox-index"></span><button id="cinema-lightbox-next" class="travel-soft-button" type="button" aria-label="下一张">下一张 →</button></div></dialog>
   <dialog id="cinema-editor" aria-labelledby="cinema-editor-title"><header><h2 id="cinema-editor-title">放映清单</h2><button id="cinema-editor-close" class="close-button" aria-label="关闭放映清单" data-icon="close"></button></header><form id="cinema-form"><section class="cinema-editor-section" aria-label="照片"><button type="button" class="cinema-upload" id="cinema-upload"><span data-icon="plus"></span>添加照片</button><input id="cinema-files" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><div class="cinema-drafts-rail"><div id="cinema-photo-drafts" role="list" aria-label="照片顺序"></div><div class="cinema-drafts-bar" aria-hidden="true"><div class="cinema-drafts-thumb"></div></div></div><p class="cinema-file-limit"><span id="cinema-photo-count">已上传 0 张</span></p><div class="cinema-photo-tools"><button type="button" id="cinema-samples" class="cinema-tool-btn">恢复占位图</button><button type="button" id="cinema-reverse" class="cinema-tool-btn">倒序排列</button><button type="button" id="cinema-clear-photos" class="cinema-tool-btn cinema-tool-danger">清除全部</button></div></section><section class="cinema-editor-section" aria-label="音乐"><label class="cinema-music-label" for="cinema-music-upload">音乐</label><div class="cinema-music"><span data-icon="music"></span><span id="cinema-music-name">未添加</span><button type="button" id="cinema-music-upload" class="cinema-tool-btn">添加</button><button type="button" id="cinema-music-remove" class="close-button" aria-label="移除影院音乐" data-icon="close" hidden></button></div><input id="cinema-music-file" type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/ogg,.mp3,.m4a,.wav,.ogg" hidden></section><p id="cinema-form-error" role="alert" hidden></p><div class="cinema-editor-actions"><button type="submit" id="cinema-save" class="travel-primary">保存</button></div></form></dialog>
   <dialog id="action-confirm" aria-labelledby="action-confirm-title"><h2 id="action-confirm-title"></h2><p id="action-confirm-note"></p><form method="dialog"><button id="action-confirm-cancel" value="cancel" class="travel-soft-button" autofocus>取消</button><button id="action-confirm-accept" value="accept" class="travel-primary">确认</button></form></dialog>
-  <script src="./bundle.js?v=fbf3dc5b8a30"></script>
+  <script src="./bundle.js?v=10a6acd31bc7"></script>
 </body>
 </html>
