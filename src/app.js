@@ -71,7 +71,7 @@ function renderObject(){
   const edit=addText(card,'button','编辑');edit.type='button';edit.className='object-edit';edit.setAttribute('aria-label','编辑'+object.name+'的回忆');edit.onclick=()=>openForm(selectedId,record);
   $('object-memories').append(card);
 }
-function selectObject(id,hit){if(pageTransition?.isActive())return;if(hit?.action==='bird-tour'){if(!birdTour?.isActive()){if(modalOpen())return;$('object-panel').hidden=true;birdTour?.start();}return;}birdTour?.cancel();const route={photos:'#album',map:'#map',screen:'#cinema',studio:'#studio',gumball:'#gumball'}[id];if(route){location.hash=route;return;}if(!OBJECTS[id])return;selectedId=id;roomView?.selectObject(id);renderObject();$('object-panel').hidden=false;}
+function selectObject(id,hit){if(pageTransition?.isActive())return;if(hit?.action==='bird-tour'){if(!birdTour?.isActive()){if(modalOpen())return;$('object-panel').hidden=true;birdTour?.start();}return;}birdTour?.cancel();const route={photos:'#album',map:'#map',screen:'#cinema',studio:'#studio',guitar:'#studio',gumball:'#gumball'}[id];if(route){location.hash=route;return;}if(!OBJECTS[id])return;selectedId=id;roomView?.selectObject(id);renderObject();$('object-panel').hidden=false;}
 function renderMemories(){renderObject();}
 async function refreshMemories(){renderMemories();try{await roomView?.setPhotos(memories);}catch(error){console.warn(error);toast('照片预览加载失败，请刷新。');}}
 function showDraftPhoto(){ $('photo-preview').hidden=!draftPhoto;$('upload-placeholder').hidden=!!draftPhoto;$('remove-photo').hidden=!draftPhoto;if(draftPhoto)$('photo-preview').src=draftPhoto;else $('photo-preview').removeAttribute('src');}

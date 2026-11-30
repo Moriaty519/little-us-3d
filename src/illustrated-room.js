@@ -425,9 +425,9 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
   }
   contact(room,.4,.75,1.6,2.4,.24,FLOOR+.03);
 
-  // Same machine as the gumball page, shrunk onto the rug beside the table.
-  const gumball=group(room,1.32,FLOOR,.55,{id:'gumball',name:'Gumball machine',ry:.55});
-  gumball.scale.setScalar(.24);
+  // Same machine as the gumball page, now standing straight next to the projector crate.
+  const gumball=group(room,-.92,FLOOR,.4,{id:'gumball',name:'Gumball machine',ry:0});
+  gumball.scale.setScalar(.21);
   {
     const blue=M('#6f8fb0',{roughness:.46}),blueDark=M('#547494',{roughness:.42}),cream=M('#f5ead6',{roughness:.62});
     const chrome=M('#cfd6dc',{roughness:.28,metalness:.72}),dark=M('#3c2b27',{roughness:.55}),navy=M('#3f4660',{roughness:.4});
@@ -701,7 +701,7 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
   contact(room,3.65,2.6,1.3,1.2,.26);
 
   // ---------- extra props in the reference spirit ----------
-  const tallPlant=pottedPlant(room,-3.9,FLOOR,-2.98,{potR:.26,potH:.44,height:1.95,leaves:14,leafLen:.5,leafWid:.3,spread:.72,seed:71,name:'Tall corner plant',tilt:[.55,1.25]});
+  const tallPlant=pottedPlant(room,-3.72,FLOOR,-2.6,{potR:.26,potH:.44,height:1.95,leaves:14,leafLen:.5,leafWid:.3,spread:.72,seed:71,name:'Tall corner plant',tilt:[.55,1.25]});
   const cornerPlant=pottedPlant(room,4.32,FLOOR,-3.1,{potR:.24,potH:.4,pot:M('#e9e3d6'),height:1.35,leaves:12,leafLen:.4,leafWid:.2,spread:.55,seed:72,greens:[C.leafDark,C.leaf,'#7fa65a'],name:'Photo-wall corner plant',tilt:[.25,.8],curl:.15});
   // Floor lamp at the sofa's back-wall end, where the blanket basket used to be.
   const floorBulb=linenLamp(room,-3.95,FLOOR,-1.72,{name:'Linen floor lamp',stem:1.5,shadeR:.21,shadeH:.32,base:M(C.charcoal)});

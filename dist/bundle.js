@@ -61814,9 +61814,9 @@ function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTexture=null
   }
   contact(room,.4,.75,1.6,2.4,.24,FLOOR+.03);
 
-  // Same machine as the gumball page, shrunk onto the rug beside the table.
-  const gumball=group(room,1.32,FLOOR,.55,{id:'gumball',name:'Gumball machine',ry:.55});
-  gumball.scale.setScalar(.24);
+  // Same machine as the gumball page, now standing straight next to the projector crate.
+  const gumball=group(room,-.92,FLOOR,.4,{id:'gumball',name:'Gumball machine',ry:0});
+  gumball.scale.setScalar(.21);
   {
     const blue=M('#6f8fb0',{roughness:.46}),blueDark=M('#547494',{roughness:.42}),cream=M('#f5ead6',{roughness:.62});
     const chrome=M('#cfd6dc',{roughness:.28,metalness:.72}),dark=M('#3c2b27',{roughness:.55}),navy=M('#3f4660',{roughness:.4});
@@ -62090,7 +62090,7 @@ function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTexture=null
   contact(room,3.65,2.6,1.3,1.2,.26);
 
   // ---------- extra props in the reference spirit ----------
-  const tallPlant=pottedPlant(room,-3.9,FLOOR,-2.98,{potR:.26,potH:.44,height:1.95,leaves:14,leafLen:.5,leafWid:.3,spread:.72,seed:71,name:'Tall corner plant',tilt:[.55,1.25]});
+  const tallPlant=pottedPlant(room,-3.72,FLOOR,-2.6,{potR:.26,potH:.44,height:1.95,leaves:14,leafLen:.5,leafWid:.3,spread:.72,seed:71,name:'Tall corner plant',tilt:[.55,1.25]});
   const cornerPlant=pottedPlant(room,4.32,FLOOR,-3.1,{potR:.24,potH:.4,pot:M('#e9e3d6'),height:1.35,leaves:12,leafLen:.4,leafWid:.2,spread:.55,seed:72,greens:[C.leafDark,C.leaf,'#7fa65a'],name:'Photo-wall corner plant',tilt:[.25,.8],curl:.15});
   // Floor lamp at the sofa's back-wall end, where the blanket basket used to be.
   const floorBulb=linenLamp(room,-3.95,FLOOR,-1.72,{name:'Linen floor lamp',stem:1.5,shadeR:.21,shadeH:.32,base:M(C.charcoal)});
@@ -65199,12 +65199,12 @@ function createStudioApp({onOpen,onClose}){
 
 function createGumballApp({onOpen,onClose}){
   const page=document.getElementById('gumball-page'),frame=document.getElementById('gumball-frame');
-  let opened=false;
+  let opened=false,listOpen=false;
   function open(updateURL=true){
     if(updateURL){location.hash='#gumball';return;}
     if(opened)return;
     opened=true;
-    if(!frame.src||frame.src==='about:blank')frame.src='gumball.html?embed=1&v=2';
+    if(!frame.src||frame.src==='about:blank')frame.src='gumball.html?embed=1&v=5';
     page.hidden=false;onOpen?.();
   }
   async function close(updateURL=true){
@@ -65213,20 +65213,24 @@ function createGumballApp({onOpen,onClose}){
     if(updateURL)history.replaceState(null,'',location.pathname+location.search);
     onClose?.();return true;
   }
-  const resetBtn=document.getElementById('gumball-reset'),listBtn=document.getElementById('gumball-list');
-  let listOpen=false;
+  const listBtn=document.getElementById('gumball-list');
+  const gumballHeader=page.querySelector('.gumball-topbar');
   function tell(data){frame.contentWindow?.postMessage(data,location.origin);}
-  function setChrome(open,root=true){
-    listOpen=open;resetBtn.hidden=!open||!root;
-    listBtn.textContent=open?'关闭':'内容清单';
-    listBtn.setAttribute('aria-label',open?'关闭清单':'内容清单');
+  function setChrome(open){
+    listOpen=open;
+    listBtn.hidden=open;
+    if(gumballHeader)gumballHeader.style.display=open?'none':'';
   }
   document.getElementById('gumball-back').onclick=()=>close();
-  listBtn.onclick=()=>{const open=!listOpen;setChrome(open,true);tell({type:'gumball-list',open});};
-  resetBtn.onclick=()=>tell({type:'gumball-reset'});
+  listBtn.hidden=false;
+  listBtn.onclick=()=>{
+    if(listOpen)return;
+    setChrome(true);
+    tell({type:'gumball-list',open:true});
+  };
   window.addEventListener('message',event=>{
     if(event.origin!==location.origin||event.source!==frame.contentWindow||event.data?.type!=='gumball-list-state')return;
-    setChrome(!!event.data.open,event.data.root!==false);
+    setChrome(!!event.data.open);
   });
   return {ready:Promise.resolve(),open,close,fit(){},isOpen:()=>opened,isReady:()=>true,isWorking:()=>false};
 }
@@ -65552,7 +65556,7 @@ function renderObject(){
   const edit=addText(card,'button','编辑');edit.type='button';edit.className='object-edit';edit.setAttribute('aria-label','编辑'+object.name+'的回忆');edit.onclick=()=>openForm(selectedId,record);
   $('object-memories').append(card);
 }
-function selectObject(id,hit){if(pageTransition?.isActive())return;if(hit?.action==='bird-tour'){if(!birdTour?.isActive()){if(modalOpen())return;$('object-panel').hidden=true;birdTour?.start();}return;}birdTour?.cancel();const route={photos:'#album',map:'#map',screen:'#cinema',studio:'#studio',gumball:'#gumball'}[id];if(route){location.hash=route;return;}if(!OBJECTS[id])return;selectedId=id;roomView?.selectObject(id);renderObject();$('object-panel').hidden=false;}
+function selectObject(id,hit){if(pageTransition?.isActive())return;if(hit?.action==='bird-tour'){if(!birdTour?.isActive()){if(modalOpen())return;$('object-panel').hidden=true;birdTour?.start();}return;}birdTour?.cancel();const route={photos:'#album',map:'#map',screen:'#cinema',studio:'#studio',guitar:'#studio',gumball:'#gumball'}[id];if(route){location.hash=route;return;}if(!OBJECTS[id])return;selectedId=id;roomView?.selectObject(id);renderObject();$('object-panel').hidden=false;}
 function renderMemories(){renderObject();}
 async function refreshMemories(){renderMemories();try{await roomView?.setPhotos(memories);}catch(error){console.warn(error);toast('照片预览加载失败，请刷新。');}}
 function showDraftPhoto(){ $('photo-preview').hidden=!draftPhoto;$('upload-placeholder').hidden=!!draftPhoto;$('remove-photo').hidden=!draftPhoto;if(draftPhoto)$('photo-preview').src=draftPhoto;else $('photo-preview').removeAttribute('src');}
