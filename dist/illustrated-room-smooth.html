@@ -56079,7 +56079,7 @@ function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTexture=null
   contact(room,.62,.75,1.6,2.4,.24,FLOOR+.03);
 
   // Same machine as the gumball page, now standing straight next to the projector crate.
-  const gumball=group(room,-.62,FLOOR,.4,{id:'gumball',name:'Gumball machine',ry:0});
+  const gumball=group(room,-.62,FLOOR,.2,{id:'gumball',name:'Gumball machine',ry:0});
   gumball.scale.setScalar(.21);
   {
     const blue=M('#6f8fb0',{roughness:.46}),blueDark=M('#547494',{roughness:.42}),cream=M('#f5ead6',{roughness:.62});
@@ -56142,7 +56142,7 @@ function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTexture=null
   }
 
   const seats=[];
-  for(const [x,z,color,seed] of [[-2.2,1.55,C.tealDeep,31],[-.98,1.55,C.mustard,32]]){
+  for(const [x,z,color,seed] of [[-2.02,1.55,C.tealDeep,31],[-.80,1.55,C.mustard,32]]){
     const seat=group(room,x,FLOOR+.024,z,{name:'Floor cushion',ry:Math.atan2(x-PROJECTION_X,3.232+z)});
     box(seat,0,.17,0,.92,.32,.92,fabric(color,{seed}),.14);
     sphere(seat,0,.33,0,.05,.025,.05,M(shade(color,-.2)),12,8);
@@ -56381,7 +56381,7 @@ function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTexture=null
 
   // Projector on a little slatted crate just in front of the floor cushions, aimed at the screen.
   const SCREEN_CENTER=new THREE.Vector3(PROJECTION_X,2.7,-3.278);
-  const crate=group(room,PROJECTION_X-.1,FLOOR+.024,.4,{id:'screen',name:'Projector crate'});
+  const crate=group(room,PROJECTION_X-.1,FLOOR+.024,.2,{id:'screen',name:'Projector crate'});
   {
     for(const x of [-.25,.25])for(const z of [-.2,.2])box(crate,x,.2,z,.05,.4,.05,oakV,.008);
     for(let i=0;i<3;i++){const y=.07+i*.13;
@@ -56391,7 +56391,7 @@ function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTexture=null
     box(crate,0,.02,0,.52,.02,.42,oakV,.004);
     [['#5c7386',.03],['#e7dbc4',.03]].forEach(([c,h],i)=>box(crate,-.02+i*.02,.06+i*.035,.02,.38,h,.3,M(c),.006));
   }
-  contact(room,PROJECTION_X-.1,.4,.9,.8,.22,FLOOR+.03);
+  contact(room,PROJECTION_X-.1,.2,.9,.8,.22,FLOOR+.03);
   const projector=group(crate,.02,.43,0,{name:'Projector'});
   projector.rotation.order='YXZ';
   projector.rotation.y=Math.atan2(SCREEN_CENTER.x-crate.position.x,SCREEN_CENTER.z-crate.position.z);

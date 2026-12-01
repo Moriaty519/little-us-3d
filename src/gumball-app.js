@@ -5,7 +5,7 @@ export function createGumballApp({onOpen,onClose}){
     if(updateURL){location.hash='#gumball';return;}
     if(opened)return;
     opened=true;
-    if(!frame.src||frame.src==='about:blank')frame.src='gumball.html?embed=1&v=5';
+    if(!frame.src||frame.src==='about:blank')frame.src='gumball.html?embed=1&v=7';
     page.hidden=false;onOpen?.();
     tell({type:'gumball-selection-reset'});
   }
