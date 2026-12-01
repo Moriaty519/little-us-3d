@@ -2,19 +2,21 @@ import { ALBUM_TEMPLATES,ALBUM_TEMPLATE_CHOICES,albumLoad,albumSave,albumRemove,
 import { albumPaginate,albumMeasure,albumSampleRecords,albumCropRect,albumSlotAspect,albumCoverOptions,renderAlbumPage } from './album-pages.js';
 import { createAlbumScene } from './album-scene.js';
 import { resolveAlbumUploadDate } from './photo-date.js';
+import { memoryLoad } from './storage.js';
 import { confirmAction,modalOpen } from './ui.js';
 
 export function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,onCoverChange}){
   const el=id=>document.getElementById(id),page=el('album-page');
   // Template samples stay available for the in-editor template picker, but are not shown in the book.
-  let records=[],samples=albumSampleRecords(),samplesHidden=true,pages=[],index=0,opened=false,loaded=false,view=null,busy=false,editing=false,editingCover=false,coverPhoto=null,editingId=null,draftPhotos=[],draftTemplate='daily',dirty=false,processing=false,saving=false,draftPart=0,generation=0,previewTimer,toastTimer,galleryMode='templates',galleryPart=0,galleryGeneration=0,cropState=null,lightboxRecord=null,lightboxIndex=0,paintVersion=0,pickingFiles=false,feedOpen=false,feedGeneration=0,autoplay=false,autoplayTimer=0;
+  let records=[],samples=albumSampleRecords(),samplesHidden=true,pages=[],index=0,opened=false,loaded=false,view=null,busy=false,editing=false,editingCover=false,coverPhoto=null,editingId=null,draftPhotos=[],draftTemplate='daily',dirty=false,processing=false,saving=false,draftPart=0,generation=0,previewTimer,toastTimer,galleryMode='templates',galleryPart=0,galleryGeneration=0,cropState=null,lightboxRecord=null,lightboxIndex=0,paintVersion=0,pickingFiles=false,feedOpen=false,feedGeneration=0,autoplay=false,autoplayTimer=0,birdMode=false;
   const make=(parent,tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;parent.append(node);return node;};
   const button=(parent,text,action,className)=>{const b=make(parent,'button',text,className);b.type='button';b.onclick=action;return b;};
+  const isBirdRecord=record=>String(record?.id||'').startsWith('bird-');
   function toast(message){el('album-toast').textContent=message;el('album-toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el('album-toast').classList.remove('show'),1600);}
   function error(message){el('album-form-error').textContent=message;el('album-form-error').hidden=false;}
   async function guard(){return !saving&&(!dirty||await confirmAction('放弃修改？','未保存的内容会丢失。'));}
   function setBusy(value){busy=value;const editorDelete=el('album-editor-delete');if(editorDelete)editorDelete.disabled=value||saving||!editingId;el('album-year').disabled=value;for(const item of el('album-months').querySelectorAll('button'))item.disabled=value;for(const item of el('album-days').querySelectorAll('button'))item.disabled=value;el('album-prev').disabled=value||index===0;el('album-next').disabled=value||index===pages.length-1;el('album-stage').setAttribute('aria-busy',String(value));page.classList.toggle('album-has-days',!el('album-days').hidden);}
-  function rebuild(key=pages[index]?.key){pages=[{key:'cover',cover:true},...albumPaginate([...records,...(samplesHidden?[]:samples)],albumMeasure)];index=Math.max(0,pages.findIndex(p=>p.key===key));timeline();updateInfo();if(onCoverChange)Promise.resolve(onCoverChange(pages,coverPhoto)).catch(console.error);if(opened&&!editing)paint(pages,index);if(feedOpen)renderFeed();}
+  function rebuild(key=pages[index]?.key){const visible=records.filter(r=>birdMode?isBirdRecord(r):!isBirdRecord(r));pages=[{key:'cover',cover:true},...albumPaginate([...visible,...(birdMode||samplesHidden?[]:samples)],albumMeasure)];index=Math.max(0,pages.findIndex(p=>p.key===key));timeline();updateInfo();if(onCoverChange&&!birdMode)Promise.resolve(onCoverChange(pages,coverPhoto)).catch(console.error);if(opened&&!editing)paint(pages,index);if(feedOpen)renderFeed();}
   function currentCoverPhoto(){return editingCover?(draftPhotos[0]||null):coverPhoto;}
   function timeline(){
     const yearSelect=el('album-year'),chosen=yearSelect.value,years=[...new Set(pages.filter(p=>p.record).map(p=>p.record.date.slice(0,4)))].sort();
@@ -156,7 +158,7 @@ export function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,o
     if(!await guard())return;if(!loaded){toast('本地存储尚未准备好，请稍后重试。');return;}
     stopAutoplay();generation++;clearTimeout(previewTimer);editing=true;setCoverEditorMode(false);updatePageEdit();editingId=record?.id||null;draftPhotos=(record?.photos||[]).map(p=>({src:p.src,crop:{...p.crop}}));dirty=false;processing=false;draftPart=0;
     el('album-form').reset();el('album-date').value=record?.date||new Date().toLocaleDateString('sv-SE');el('album-title').value=record?.title||'';el('album-note').value=record?.note||'';const selected=record?.template||template;draftTemplate=record?selected:ALBUM_TEMPLATE_CHOICES.includes(selected)?selected:autoTemplateFor(draftPhotos.length);if(!record)applyAutoTemplate();updateTemplateButton();
-    el('album-editor-title').textContent=record?'编辑故事':'添加故事';el('album-form-error').hidden=true;el('album-save').disabled=false;el('album-upload').disabled=false;
+    el('album-editor-title').textContent=record?(birdMode?'编辑小鸟照片':'编辑故事'):(birdMode?'添加小鸟照片':'添加故事');el('album-form-error').hidden=true;el('album-save').disabled=false;el('album-upload').disabled=false;
     const editorDelete=el('album-editor-delete');if(editorDelete){editorDelete.hidden=!record;editorDelete.disabled=false;}
     el('album-editor').hidden=false;page.classList.add('album-editing');draftThumbnails();await preview();
   }
@@ -224,7 +226,7 @@ export function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,o
       return;
     }
     const previous=records.find(r=>r.id===editingId);if(!previous&&records.length>=1000){error('相册已达到 1000 个故事，请先备份再整理一些内容。');return;}
-    const record=draftRecord();if(!record.title&&!record.note&&!record.photos.length){error('请添加照片、标题或正文。');return;}if(!editingId)record.id=globalThis.crypto?.randomUUID?.()||'album-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+    const record=draftRecord();if(!record.title&&!record.note&&!record.photos.length){error('请添加照片、标题或正文。');return;}if(!editingId)record.id=(birdMode?'bird-':'')+(globalThis.crypto?.randomUUID?.()||'album-'+Date.now()+'-'+Math.random().toString(36).slice(2));
     try{validAlbums([record]);saving=true;el('album-form').inert=true;el('album-save').disabled=true;el('album-upload').disabled=true;await albumSave(record);records=records.filter(r=>r.id!==record.id);records.push(record);resetEditor();rebuild(record.id+':0');toast('已保存');}catch(e){error(e.name==='QuotaExceededError'?'浏览器空间不足，请先导出备份，再整理一些照片。':e.message||'保存失败，请重试。');}finally{saving=false;el('album-form').inert=false;el('album-save').disabled=false;el('album-upload').disabled=false;}
   };
   async function removeStory(target){
@@ -253,14 +255,15 @@ export function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,o
   }
   function showPhoto(record,at){if(!record.photos.length)return;lightboxRecord=record;lightboxIndex=at;renderPhoto();el('album-lightbox').showModal();}
   function feedStories(){
-    return [...records].filter(r=>!r.sample).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt)||a.id.localeCompare(b.id));
+    const visible=[...records].filter(r=>!r.sample&&(birdMode?isBirdRecord(r):!isBirdRecord(r)));
+    return birdMode?visible.sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id)):visible.sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt)||a.id.localeCompare(b.id));
   }
   function mosaicCount(total){if(total<=0)return 0;return Math.min(9,total);}
   function renderFeed(){
     const root=el('album-feed-scroll');if(!root)return;
     const gen=++feedGeneration;root.replaceChildren();
     const stories=feedStories();
-    if(!stories.length){make(root,'p','还没有故事。点「写一页」留下第一天吧。','album-feed-empty');return;}
+    if(!stories.length){make(root,'p',birdMode?'还没有小鸟的照片。点右上角「＋」添加第一张吧。':'还没有故事。点「写一页」留下第一天吧。','album-feed-empty');return;}
     let lastYear='';
     for(const story of stories){
       if(gen!==feedGeneration)return;
@@ -332,6 +335,45 @@ export function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,o
   cropCanvas.onkeydown=event=>{if(!cropState)return;const shifts={ArrowLeft:[-.025,0],ArrowRight:[.025,0],ArrowUp:[0,-.025],ArrowDown:[0,.025]};if(shifts[event.key]){event.preventDefault();const [x,y]=shifts[event.key];cropState.crop.x=Math.max(0,Math.min(1,cropState.crop.x+x));cropState.crop.y=Math.max(0,Math.min(1,cropState.crop.y+y));drawCrop();}};
   el('album-crop-zoom').oninput=()=>{if(cropState){cropState.crop.zoom=+el('album-crop-zoom').value;drawCrop();}};el('album-crop-reset').onclick=()=>{if(cropState){cropState.crop={x:.5,y:.5,zoom:1};el('album-crop-zoom').value=1;drawCrop();}};el('album-crop-apply').onclick=()=>{if(cropState&&draftPhotos[cropState.at]){draftPhotos[cropState.at].crop={...cropState.crop};dirty=true;draftThumbnails();schedulePreview();}el('album-crop').close();};
   el('album-crop-close').onclick=()=>el('album-crop').close();el('album-crop').addEventListener('close',()=>{cropState=null;cropDown=null;});
+  async function migrateBirdMemories(){
+    let old=[];
+    try{old=await memoryLoad();}catch{return;}
+    for(const memory of old){
+      if(!memory||memory.objectId!=='bird'||!memory.photo)continue;
+      const id='bird-memory-'+memory.id;
+      if(records.some(r=>r.id===id))continue;
+      const record={id,date:memory.date,title:memory.title||'小鸟',note:memory.note||'',template:'letter',photos:[{src:memory.photo,crop:{x:.5,y:.5,zoom:1}}],createdAt:memory.createdAt||new Date().toISOString(),updatedAt:memory.updatedAt||new Date().toISOString()};
+      try{validAlbums([record]);await albumSave(record);records.push(record);}catch(error){console.warn('bird memory migration skipped',error);}
+    }
+  }
+  async function openBird(){
+    await ready;
+    if(!loaded){toast('相册存储还没有准备好，请稍后再试。');return false;}
+    if(opened&&!birdMode){if(!await close(false))return false;}
+    birdMode=true;samplesHidden=true;page.classList.add('album-bird');
+    await migrateBirdMemories();
+    el('album-title-heading').textContent='小鸟的成长';
+    el('album-feed-title').textContent='成长时间轴';
+    el('album-feed-add').hidden=false;
+    rebuild('cover');
+    if(!opened)await open(false,{cover:true});
+    openFeed();
+    return true;
+  }
+  async function closeBird(){
+    if(!birdMode)return true;
+    if(feedOpen)closeFeed();
+    if(!await guard())return false;
+    resetEditor();
+    opened=false;birdMode=false;page.hidden=true;view?.setActive(false);
+    page.classList.remove('album-bird');
+    el('album-title-heading').textContent='相册';
+    el('album-feed-title').textContent='时间轴';
+    el('album-feed-add').hidden=true;
+    for(const id of ['album-crop','album-gallery','album-lightbox'])el(id).close();
+    onClose();
+    return true;
+  }
   async function open(updateURL=true,{cover=false}={}){if(opened)return true;if(cover)index=0;opened=true;onOpen();page.hidden=false;if(updateURL&&location.hash!=='#album')history.pushState(null,'','#album');if(!view){try{view=createAlbumScene(el('album-stage'),{onPhoto:at=>{
         const page=pages[index];
         if(page?.cover){
@@ -341,9 +383,9 @@ export function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,o
         }
         const r=page?.record;if(r)showPhoto(r,at);
       },onSwipe:dir=>{if(!editing&&!busy){stopAutoplay();changePage(index+dir);}},onState:setBusy,onLayout:bounds=>{page.style.setProperty('--album-book-bottom',`${bounds.bottom}px`);updatePageEdit();},getCoverPhoto:currentCoverPhoto});}catch(e){console.error(e);toast('当前浏览器无法显示 3D，已使用平面阅读模式。');}}view?.setActive(true);timeline();updateInfo();await paint(pages,index);el('album-add').focus({preventScroll:true});return true;}
-  async function close(updateURL=true){if(!opened)return true;if(feedOpen){closeFeed();return true;}if(!await guard())return false;stopAutoplay();resetEditor();opened=false;page.hidden=true;view?.setActive(false);for(const id of ['album-crop','album-gallery','album-lightbox'])el(id).close();galleryGeneration++;if(updateURL&&location.hash==='#album')history.replaceState(null,'',location.pathname+location.search);onClose();return true;}
-  el('album-back').onclick=()=>close();el('album-prev').onclick=()=>{stopAutoplay();changePage(index-1);};el('album-next').onclick=()=>{stopAutoplay();changePage(index+1);};el('album-autoplay').onclick=()=>toggleAutoplay();syncAutoplayButton();el('album-year').onchange=renderMonths;el('album-add').onclick=()=>openEditor();
-  el('album-feed-open').onclick=()=>openFeed();el('album-feed-back').onclick=()=>closeFeed();
+  async function close(updateURL=true){if(birdMode)return closeBird();if(!opened)return true;if(feedOpen){closeFeed();return true;}if(!await guard())return false;stopAutoplay();resetEditor();opened=false;page.hidden=true;view?.setActive(false);for(const id of ['album-crop','album-gallery','album-lightbox'])el(id).close();galleryGeneration++;if(updateURL&&location.hash==='#album')history.replaceState(null,'',location.pathname+location.search);onClose();return true;}
+  el('album-back').onclick=()=>birdMode?closeBird():close();el('album-prev').onclick=()=>{stopAutoplay();changePage(index-1);};el('album-next').onclick=()=>{stopAutoplay();changePage(index+1);};el('album-autoplay').onclick=()=>toggleAutoplay();syncAutoplayButton();el('album-year').onchange=renderMonths;el('album-add').onclick=()=>openEditor();
+  el('album-feed-open').onclick=()=>openFeed();el('album-feed-back').onclick=()=>birdMode?closeBird():closeFeed();el('album-feed-add').onclick=()=>openEditor();
   el('album-close-editor').onclick=closeEditor;el('album-draft-prev').onclick=()=>{draftPart--;preview();};el('album-draft-next').onclick=()=>{draftPart++;preview();};
   el('album-editor-delete').onclick=()=>{const r=records.find(item=>item.id===editingId);if(r)removeStory(r);};
   if(el('album-templates'))el('album-templates').onclick=()=>showGallery('templates');el('album-gallery-close').onclick=()=>el('album-gallery').close();el('album-gallery-prev').onclick=()=>{galleryPart--;renderGallery();};el('album-gallery-next').onclick=()=>{galleryPart++;renderGallery();};el('album-gallery').addEventListener('close',()=>galleryGeneration++);
@@ -368,7 +410,8 @@ export function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,o
     if(!opened)return;
     if(el('album-lightbox').open){if(event.key==='ArrowLeft')nextPhoto(-1);if(event.key==='ArrowRight')nextPhoto(1);return;}
     if(modalOpen())return;
-    if(event.key==='Escape'&&feedOpen){event.preventDefault();closeFeed();return;}
+    if(event.key==='Escape'&&birdMode&&!editing&&!modalOpen()){event.preventDefault();closeBird();return;}
+    if(event.key==='Escape'&&feedOpen&&!editing){event.preventDefault();closeFeed();return;}
     if(event.key==='Escape'&&editing){
       if(pickingFiles){event.preventDefault();endFilePick();return;}
       event.preventDefault();closeEditor();
@@ -377,5 +420,5 @@ export function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,o
   window.addEventListener('beforeunload',event=>{if(dirty||saving){event.preventDefault();event.returnValue='';}});
   rebuild('cover');
   const ready=Promise.all([albumLoad(),albumCoverLoad()]).then(([list,cover])=>{records=validAlbums(list);coverPhoto=cover;samplesHidden=true;loaded=true;rebuild();return true;}).catch(e=>{console.error(e);toast('浏览器存储不可用。请关闭旧版小屋窗口后刷新。');return false;});
-  return {open,close,ready,toast,fit:()=>view?.fit(),coverBounds:()=>view?.coverBounds(),isWorking:()=>processing||saving,prepareImport:async()=>{if(saving)return false;return !editing||await closeEditor();},isReady:()=>loaded,isOpen:()=>opened,getRecords:()=>records,getCoverPhoto:()=>coverPhoto,replaceRecords:list=>{records=validAlbums(list);rebuild();}};
+  return {open,close,openBird,closeBird,ready,toast,fit:()=>view?.fit(),coverBounds:()=>view?.coverBounds(),isWorking:()=>processing||saving,prepareImport:async()=>{if(saving)return false;return !editing||await closeEditor();},isReady:()=>loaded,isOpen:()=>opened,getRecords:()=>records,getCoverPhoto:()=>coverPhoto,replaceRecords:list=>{records=validAlbums(list);rebuild();}};
 }

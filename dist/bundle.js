@@ -61089,10 +61089,54 @@ function createRoomLife({bird}){
 // The tour temporarily takes ownership of the existing bird, then returns it
 // to the exact house-local pose. Its clock advances only on visible frames.
 function createBirdTourFlight({room,bird,camera,controls,targets,invalidate}){
-  let rest=null,flight=null,last=null;
+  let rest=null,flight=null,last=null,outlineCache=null;
   const ease=p=>p*p*(3-2*p);
+  function convexHull(points){
+    const sorted=[...points].sort((a,b)=>a.x-b.x||a.y-b.y);
+    const cross=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x);
+    const lower=[];
+    for(const p of sorted){
+      while(lower.length>=2&&cross(lower[lower.length-2],lower[lower.length-1],p)<=0)lower.pop();
+      lower.push(p);
+    }
+    const upper=[];
+    for(let i=sorted.length-1;i>=0;i--){
+      const p=sorted[i];
+      while(upper.length>=2&&cross(upper[upper.length-2],upper[upper.length-1],p)<=0)upper.pop();
+      upper.push(p);
+    }
+    lower.pop();upper.pop();return lower.concat(upper);
+  }
+  function projectOutline(target,width,height){
+    const points=[];
+    target.updateWorldMatrix(true,true);
+    target.traverse(node=>{
+      if(!node.isMesh||!node.visible)return;
+      const material=node.material;
+      if(material&&(material.colorWrite===false||material.visible===false))return;
+      const position=node.geometry?.attributes?.position;
+      if(!position||!position.count)return;
+      const step=Math.max(1,Math.ceil(position.count/700));
+      for(let i=0;i<position.count;i+=step){
+        const p=new THREE.Vector3().fromBufferAttribute(position,i).applyMatrix4(node.matrixWorld).project(camera);
+        if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.z<-1||p.z>1)continue;
+        points.push({x:Math.max(0,Math.min(width,(p.x+1)*width/2)),y:Math.max(0,Math.min(height,(1-p.y)*height/2))});
+      }
+    });
+    if(points.length<3)return null;
+    const hull=convexHull(points);
+    return hull.length>=3?hull:null;
+  }
+  function outlineFor(id,target,width,height){
+    const key=id+'|'+Math.round(width)+'|'+Math.round(height)+'|'+target.uuid;
+    if(outlineCache?.key===key)return outlineCache.points;
+    const points=projectOutline(target,width,height);
+    outlineCache={key,points};
+    return points;
+  }
   function begin(){
     if(rest)return false;
+    outlineCache=null;
     const damping=controls.enableDamping;controls.enableDamping=false;controls.update();controls.enableDamping=damping;
     rest={parent:bird.parent,position:bird.position.clone(),quaternion:bird.quaternion.clone(),scale:bird.scale.clone(),enabled:controls.enabled};
     room.updateWorldMatrix(true,true);room.attach(bird);controls.enabled=false;last=null;
@@ -61100,6 +61144,7 @@ function createBirdTourFlight({room,bird,camera,controls,targets,invalidate}){
   }
   function fly(id,arrive,redirect=false){
     if(!rest||!targets[id]||(flight&&!redirect))return false;
+    outlineCache=null;
     room.updateWorldMatrix(true,true);
     if(bird.parent!==room)room.attach(bird);
     const to=id==='home'?room.worldToLocal(rest.parent.localToWorld(rest.position.clone())):targets[id].point();
@@ -61140,7 +61185,7 @@ function createBirdTourFlight({room,bird,camera,controls,targets,invalidate}){
   }
   function end(){
     if(!rest)return;
-    const saved=rest;rest=null;flight=null;last=null;
+    const saved=rest;rest=null;flight=null;last=null;outlineCache=null;
     saved.parent.add(bird);bird.position.copy(saved.position);bird.quaternion.copy(saved.quaternion);bird.scale.copy(saved.scale);
     controls.enabled=saved.enabled;invalidate();
   }
@@ -61156,6 +61201,8 @@ function createBirdTourFlight({room,bird,camera,controls,targets,invalidate}){
       const bounds=new THREE.Box3().setFromObject(target),points=[];
       for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])points.push(project(new THREE.Vector3(x,y,z),width,height));
       result.target={left:Math.min(...points.map(p=>p.x)),top:Math.min(...points.map(p=>p.y)),right:Math.max(...points.map(p=>p.x)),bottom:Math.max(...points.map(p=>p.y))};
+      const outline=outlineFor(id,target,width,height);
+      if(outline)result.outline=outline;
     }
     return result;
   }
@@ -61498,6 +61545,12 @@ function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTexture=null
   function box(parent,x,y,z,w,h,d,material,r=.014){
     const geometry=r>0?new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/3,h/3,d/3)):new THREE.BoxGeometry(w,h,d);
     return add(parent,geometry,material,x,y,z);
+  }
+  // Invisible-but-pickable volume for objects with holes or transparent shells.
+  // It writes no color or depth, so it only affects the raycaster.
+  function pickProxy(parent,w,h,d,x=0,y=0,z=0){
+    const m=add(parent,new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:0xffffff,colorWrite:false,depthWrite:false}),x,y,z);
+    m.castShadow=m.receiveShadow=false;m.renderOrder=-1;return m;
   }
   const cyl=(parent,x,y,z,rt,rb,h,material,sides=28)=>add(parent,new THREE.CylinderGeometry(rt,rb,h,sides),material,x,y,z);
   function sphere(parent,x,y,z,rx,ry,rz,material,ws=22,hs=16){const m=add(parent,new THREE.SphereGeometry(1,ws,hs),material,x,y,z);m.scale.set(rx,ry,rz);return m;}
@@ -61924,6 +61977,7 @@ function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTexture=null
     box(gumball,0,.2,.82,.6,.055,.34,chrome,.01);
     box(gumball,0,.23,.98,.6,.06,.03,blueDark,0);
     contact(gumball,0,0,2.8,2.3,.2,.02);
+    pickProxy(gumball,2.05,3.5,2.05,0,1.75,0);
     lid.castShadow=true;
   }
 
@@ -62156,6 +62210,7 @@ function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTexture=null
     house.add(birdCharacter.group);
   }
   contact(room,3.65,2.6,1.3,1.2,.26);
+  pickProxy(bird,1.18,2.28,.92,0,1.14,-.2);
 
   // ---------- extra props in the reference spirit ----------
   const tallPlant=pottedPlant(room,-3.72,FLOOR,-2.6,{potR:.26,potH:.44,height:1.95,leaves:14,leafLen:.5,leafWid:.3,spread:.72,seed:71,name:'Tall corner plant',tilt:[.55,1.25]});
@@ -62528,7 +62583,7 @@ function createRoom(container, onSelect, {projection=false}={}) {
   const projectionPlayer=createProjectionPlayer(renderer,()=>sceneDirty=true);
   const built=buildIllustratedRoom({scene,room,renderer,screenTexture:projectionPlayer.texture,
     onChange:()=>{sceneDirty=true;renderer.shadowMap.needsUpdate=true;}});
-  const {map,screen,photoWall,pegboard,guitar,bird,house,birdCharacter,baseShadow}=built;
+  const {map,screen,photoWall,pegboard,guitar,studio,bird,house,birdCharacter,baseShadow}=built;
   const mapPlane=built.mapSurface,screenImage=built.filmPlane,guitarPortal=built.guitarPortal,gumball=built.gumball;
   const ink=applyHandDrawnStyle({scene,room,renderer,...built.lights,THREE},{relight:false,ink:'#3a2a1f',inkWidth:.95,transparent:true,drawInk:false});
   built.track(ink.warmShadow,'value',.12);
@@ -62555,9 +62610,10 @@ function createRoom(container, onSelect, {projection=false}={}) {
     targets:{
       bird:{object:bird,point:tourPoint(house,[-.52,.65,1.0])},
       photos:{object:photoWall,point:tourPoint(photoWall,[-1.02,-.55,1.25])},
+      studio:{object:studio,point:tourPoint(studio,[0,1.6,.9])},
       guitar:{object:guitar,point:tourPoint(guitar,[-.55,1.10,1.15])},
       map:{object:map,point:tourPoint(map,[-.55,-.42,1.15])},
-      screen:{object:screen,point:tourPoint(screen,[-1.35,-.36,1.15])},
+      screen:{object:screen,point:tourPoint(screen,[1.28,-.36,1.15])},
       home:{object:bird}
     }});
   const reducedLife=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -62569,6 +62625,11 @@ function createRoom(container, onSelect, {projection=false}={}) {
   function hit(event){
     camera.updateMatrixWorld();
     const rect=renderer.domElement.getBoundingClientRect();
+    if(birdCharacter){
+      const bp=birdCharacter.group.localToWorld(new THREE.Vector3(0,1.3,.85)).project(camera);
+      const bx=rect.left+(bp.x+1)*rect.width/2,by=rect.top+(1-bp.y)*rect.height/2;
+      if(bp.z>-1&&bp.z<1&&Math.hypot(event.clientX-bx,event.clientY-by)<26)return {userData:{objectId:'bird',action:'bird-tour'}};
+    }
     pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
     raycaster.setFromCamera(pointer,camera);
     const hits=raycaster.intersectObjects(room.children,true);
@@ -62587,6 +62648,8 @@ function createRoom(container, onSelect, {projection=false}={}) {
       if(isBird&&h.distance<=near)return {userData:{objectId:'bird',action:'bird-tour'}};
       if(picked){
         if(picked.userData.objectId==='bird'){if(h.distance<=near)houseHit=houseHit||picked;continue;}
+        // A closer birdhouse proxy must beat the floor behind it.
+        if(houseHit&&h.distance>near)return houseHit;
         return picked;
       }
       // Furniture behind a wall is not clickable.
@@ -64479,14 +64542,15 @@ function createAlbumScene(container,{onPhoto,onSwipe,onState,onLayout,getCoverPh
 function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,onCoverChange}){
   const el=id=>document.getElementById(id),page=el('album-page');
   // Template samples stay available for the in-editor template picker, but are not shown in the book.
-  let records=[],samples=albumSampleRecords(),samplesHidden=true,pages=[],index=0,opened=false,loaded=false,view=null,busy=false,editing=false,editingCover=false,coverPhoto=null,editingId=null,draftPhotos=[],draftTemplate='daily',dirty=false,processing=false,saving=false,draftPart=0,generation=0,previewTimer,toastTimer,galleryMode='templates',galleryPart=0,galleryGeneration=0,cropState=null,lightboxRecord=null,lightboxIndex=0,paintVersion=0,pickingFiles=false,feedOpen=false,feedGeneration=0,autoplay=false,autoplayTimer=0;
+  let records=[],samples=albumSampleRecords(),samplesHidden=true,pages=[],index=0,opened=false,loaded=false,view=null,busy=false,editing=false,editingCover=false,coverPhoto=null,editingId=null,draftPhotos=[],draftTemplate='daily',dirty=false,processing=false,saving=false,draftPart=0,generation=0,previewTimer,toastTimer,galleryMode='templates',galleryPart=0,galleryGeneration=0,cropState=null,lightboxRecord=null,lightboxIndex=0,paintVersion=0,pickingFiles=false,feedOpen=false,feedGeneration=0,autoplay=false,autoplayTimer=0,birdMode=false;
   const make=(parent,tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;parent.append(node);return node;};
   const button=(parent,text,action,className)=>{const b=make(parent,'button',text,className);b.type='button';b.onclick=action;return b;};
+  const isBirdRecord=record=>String(record?.id||'').startsWith('bird-');
   function toast(message){el('album-toast').textContent=message;el('album-toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el('album-toast').classList.remove('show'),1600);}
   function error(message){el('album-form-error').textContent=message;el('album-form-error').hidden=false;}
   async function guard(){return !saving&&(!dirty||await confirmAction('放弃修改？','未保存的内容会丢失。'));}
   function setBusy(value){busy=value;const editorDelete=el('album-editor-delete');if(editorDelete)editorDelete.disabled=value||saving||!editingId;el('album-year').disabled=value;for(const item of el('album-months').querySelectorAll('button'))item.disabled=value;for(const item of el('album-days').querySelectorAll('button'))item.disabled=value;el('album-prev').disabled=value||index===0;el('album-next').disabled=value||index===pages.length-1;el('album-stage').setAttribute('aria-busy',String(value));page.classList.toggle('album-has-days',!el('album-days').hidden);}
-  function rebuild(key=pages[index]?.key){pages=[{key:'cover',cover:true},...albumPaginate([...records,...(samplesHidden?[]:samples)],albumMeasure)];index=Math.max(0,pages.findIndex(p=>p.key===key));timeline();updateInfo();if(onCoverChange)Promise.resolve(onCoverChange(pages,coverPhoto)).catch(console.error);if(opened&&!editing)paint(pages,index);if(feedOpen)renderFeed();}
+  function rebuild(key=pages[index]?.key){const visible=records.filter(r=>birdMode?isBirdRecord(r):!isBirdRecord(r));pages=[{key:'cover',cover:true},...albumPaginate([...visible,...(birdMode||samplesHidden?[]:samples)],albumMeasure)];index=Math.max(0,pages.findIndex(p=>p.key===key));timeline();updateInfo();if(onCoverChange&&!birdMode)Promise.resolve(onCoverChange(pages,coverPhoto)).catch(console.error);if(opened&&!editing)paint(pages,index);if(feedOpen)renderFeed();}
   function currentCoverPhoto(){return editingCover?(draftPhotos[0]||null):coverPhoto;}
   function timeline(){
     const yearSelect=el('album-year'),chosen=yearSelect.value,years=[...new Set(pages.filter(p=>p.record).map(p=>p.record.date.slice(0,4)))].sort();
@@ -64628,7 +64692,7 @@ function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,onCoverC
     if(!await guard())return;if(!loaded){toast('本地存储尚未准备好，请稍后重试。');return;}
     stopAutoplay();generation++;clearTimeout(previewTimer);editing=true;setCoverEditorMode(false);updatePageEdit();editingId=record?.id||null;draftPhotos=(record?.photos||[]).map(p=>({src:p.src,crop:{...p.crop}}));dirty=false;processing=false;draftPart=0;
     el('album-form').reset();el('album-date').value=record?.date||new Date().toLocaleDateString('sv-SE');el('album-title').value=record?.title||'';el('album-note').value=record?.note||'';const selected=record?.template||template;draftTemplate=record?selected:ALBUM_TEMPLATE_CHOICES.includes(selected)?selected:autoTemplateFor(draftPhotos.length);if(!record)applyAutoTemplate();updateTemplateButton();
-    el('album-editor-title').textContent=record?'编辑故事':'添加故事';el('album-form-error').hidden=true;el('album-save').disabled=false;el('album-upload').disabled=false;
+    el('album-editor-title').textContent=record?(birdMode?'编辑小鸟照片':'编辑故事'):(birdMode?'添加小鸟照片':'添加故事');el('album-form-error').hidden=true;el('album-save').disabled=false;el('album-upload').disabled=false;
     const editorDelete=el('album-editor-delete');if(editorDelete){editorDelete.hidden=!record;editorDelete.disabled=false;}
     el('album-editor').hidden=false;page.classList.add('album-editing');draftThumbnails();await preview();
   }
@@ -64696,7 +64760,7 @@ function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,onCoverC
       return;
     }
     const previous=records.find(r=>r.id===editingId);if(!previous&&records.length>=1000){error('相册已达到 1000 个故事，请先备份再整理一些内容。');return;}
-    const record=draftRecord();if(!record.title&&!record.note&&!record.photos.length){error('请添加照片、标题或正文。');return;}if(!editingId)record.id=globalThis.crypto?.randomUUID?.()||'album-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+    const record=draftRecord();if(!record.title&&!record.note&&!record.photos.length){error('请添加照片、标题或正文。');return;}if(!editingId)record.id=(birdMode?'bird-':'')+(globalThis.crypto?.randomUUID?.()||'album-'+Date.now()+'-'+Math.random().toString(36).slice(2));
     try{validAlbums([record]);saving=true;el('album-form').inert=true;el('album-save').disabled=true;el('album-upload').disabled=true;await albumSave(record);records=records.filter(r=>r.id!==record.id);records.push(record);resetEditor();rebuild(record.id+':0');toast('已保存');}catch(e){error(e.name==='QuotaExceededError'?'浏览器空间不足，请先导出备份，再整理一些照片。':e.message||'保存失败，请重试。');}finally{saving=false;el('album-form').inert=false;el('album-save').disabled=false;el('album-upload').disabled=false;}
   };
   async function removeStory(target){
@@ -64725,14 +64789,15 @@ function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,onCoverC
   }
   function showPhoto(record,at){if(!record.photos.length)return;lightboxRecord=record;lightboxIndex=at;renderPhoto();el('album-lightbox').showModal();}
   function feedStories(){
-    return [...records].filter(r=>!r.sample).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt)||a.id.localeCompare(b.id));
+    const visible=[...records].filter(r=>!r.sample&&(birdMode?isBirdRecord(r):!isBirdRecord(r)));
+    return birdMode?visible.sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id)):visible.sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt)||a.id.localeCompare(b.id));
   }
   function mosaicCount(total){if(total<=0)return 0;return Math.min(9,total);}
   function renderFeed(){
     const root=el('album-feed-scroll');if(!root)return;
     const gen=++feedGeneration;root.replaceChildren();
     const stories=feedStories();
-    if(!stories.length){make(root,'p','还没有故事。点「写一页」留下第一天吧。','album-feed-empty');return;}
+    if(!stories.length){make(root,'p',birdMode?'还没有小鸟的照片。点右上角「＋」添加第一张吧。':'还没有故事。点「写一页」留下第一天吧。','album-feed-empty');return;}
     let lastYear='';
     for(const story of stories){
       if(gen!==feedGeneration)return;
@@ -64804,6 +64869,45 @@ function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,onCoverC
   cropCanvas.onkeydown=event=>{if(!cropState)return;const shifts={ArrowLeft:[-.025,0],ArrowRight:[.025,0],ArrowUp:[0,-.025],ArrowDown:[0,.025]};if(shifts[event.key]){event.preventDefault();const [x,y]=shifts[event.key];cropState.crop.x=Math.max(0,Math.min(1,cropState.crop.x+x));cropState.crop.y=Math.max(0,Math.min(1,cropState.crop.y+y));drawCrop();}};
   el('album-crop-zoom').oninput=()=>{if(cropState){cropState.crop.zoom=+el('album-crop-zoom').value;drawCrop();}};el('album-crop-reset').onclick=()=>{if(cropState){cropState.crop={x:.5,y:.5,zoom:1};el('album-crop-zoom').value=1;drawCrop();}};el('album-crop-apply').onclick=()=>{if(cropState&&draftPhotos[cropState.at]){draftPhotos[cropState.at].crop={...cropState.crop};dirty=true;draftThumbnails();schedulePreview();}el('album-crop').close();};
   el('album-crop-close').onclick=()=>el('album-crop').close();el('album-crop').addEventListener('close',()=>{cropState=null;cropDown=null;});
+  async function migrateBirdMemories(){
+    let old=[];
+    try{old=await memoryLoad();}catch{return;}
+    for(const memory of old){
+      if(!memory||memory.objectId!=='bird'||!memory.photo)continue;
+      const id='bird-memory-'+memory.id;
+      if(records.some(r=>r.id===id))continue;
+      const record={id,date:memory.date,title:memory.title||'小鸟',note:memory.note||'',template:'letter',photos:[{src:memory.photo,crop:{x:.5,y:.5,zoom:1}}],createdAt:memory.createdAt||new Date().toISOString(),updatedAt:memory.updatedAt||new Date().toISOString()};
+      try{validAlbums([record]);await albumSave(record);records.push(record);}catch(error){console.warn('bird memory migration skipped',error);}
+    }
+  }
+  async function openBird(){
+    await ready;
+    if(!loaded){toast('相册存储还没有准备好，请稍后再试。');return false;}
+    if(opened&&!birdMode){if(!await close(false))return false;}
+    birdMode=true;samplesHidden=true;page.classList.add('album-bird');
+    await migrateBirdMemories();
+    el('album-title-heading').textContent='小鸟的成长';
+    el('album-feed-title').textContent='成长时间轴';
+    el('album-feed-add').hidden=false;
+    rebuild('cover');
+    if(!opened)await open(false,{cover:true});
+    openFeed();
+    return true;
+  }
+  async function closeBird(){
+    if(!birdMode)return true;
+    if(feedOpen)closeFeed();
+    if(!await guard())return false;
+    resetEditor();
+    opened=false;birdMode=false;page.hidden=true;view?.setActive(false);
+    page.classList.remove('album-bird');
+    el('album-title-heading').textContent='相册';
+    el('album-feed-title').textContent='时间轴';
+    el('album-feed-add').hidden=true;
+    for(const id of ['album-crop','album-gallery','album-lightbox'])el(id).close();
+    onClose();
+    return true;
+  }
   async function open(updateURL=true,{cover=false}={}){if(opened)return true;if(cover)index=0;opened=true;onOpen();page.hidden=false;if(updateURL&&location.hash!=='#album')history.pushState(null,'','#album');if(!view){try{view=createAlbumScene(el('album-stage'),{onPhoto:at=>{
         const page=pages[index];
         if(page?.cover){
@@ -64813,9 +64917,9 @@ function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,onCoverC
         }
         const r=page?.record;if(r)showPhoto(r,at);
       },onSwipe:dir=>{if(!editing&&!busy){stopAutoplay();changePage(index+dir);}},onState:setBusy,onLayout:bounds=>{page.style.setProperty('--album-book-bottom',`${bounds.bottom}px`);updatePageEdit();},getCoverPhoto:currentCoverPhoto});}catch(e){console.error(e);toast('当前浏览器无法显示 3D，已使用平面阅读模式。');}}view?.setActive(true);timeline();updateInfo();await paint(pages,index);el('album-add').focus({preventScroll:true});return true;}
-  async function close(updateURL=true){if(!opened)return true;if(feedOpen){closeFeed();return true;}if(!await guard())return false;stopAutoplay();resetEditor();opened=false;page.hidden=true;view?.setActive(false);for(const id of ['album-crop','album-gallery','album-lightbox'])el(id).close();galleryGeneration++;if(updateURL&&location.hash==='#album')history.replaceState(null,'',location.pathname+location.search);onClose();return true;}
-  el('album-back').onclick=()=>close();el('album-prev').onclick=()=>{stopAutoplay();changePage(index-1);};el('album-next').onclick=()=>{stopAutoplay();changePage(index+1);};el('album-autoplay').onclick=()=>toggleAutoplay();syncAutoplayButton();el('album-year').onchange=renderMonths;el('album-add').onclick=()=>openEditor();
-  el('album-feed-open').onclick=()=>openFeed();el('album-feed-back').onclick=()=>closeFeed();
+  async function close(updateURL=true){if(birdMode)return closeBird();if(!opened)return true;if(feedOpen){closeFeed();return true;}if(!await guard())return false;stopAutoplay();resetEditor();opened=false;page.hidden=true;view?.setActive(false);for(const id of ['album-crop','album-gallery','album-lightbox'])el(id).close();galleryGeneration++;if(updateURL&&location.hash==='#album')history.replaceState(null,'',location.pathname+location.search);onClose();return true;}
+  el('album-back').onclick=()=>birdMode?closeBird():close();el('album-prev').onclick=()=>{stopAutoplay();changePage(index-1);};el('album-next').onclick=()=>{stopAutoplay();changePage(index+1);};el('album-autoplay').onclick=()=>toggleAutoplay();syncAutoplayButton();el('album-year').onchange=renderMonths;el('album-add').onclick=()=>openEditor();
+  el('album-feed-open').onclick=()=>openFeed();el('album-feed-back').onclick=()=>birdMode?closeBird():closeFeed();el('album-feed-add').onclick=()=>openEditor();
   el('album-close-editor').onclick=closeEditor;el('album-draft-prev').onclick=()=>{draftPart--;preview();};el('album-draft-next').onclick=()=>{draftPart++;preview();};
   el('album-editor-delete').onclick=()=>{const r=records.find(item=>item.id===editingId);if(r)removeStory(r);};
   if(el('album-templates'))el('album-templates').onclick=()=>showGallery('templates');el('album-gallery-close').onclick=()=>el('album-gallery').close();el('album-gallery-prev').onclick=()=>{galleryPart--;renderGallery();};el('album-gallery-next').onclick=()=>{galleryPart++;renderGallery();};el('album-gallery').addEventListener('close',()=>galleryGeneration++);
@@ -64840,7 +64944,8 @@ function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,onCoverC
     if(!opened)return;
     if(el('album-lightbox').open){if(event.key==='ArrowLeft')nextPhoto(-1);if(event.key==='ArrowRight')nextPhoto(1);return;}
     if(modalOpen())return;
-    if(event.key==='Escape'&&feedOpen){event.preventDefault();closeFeed();return;}
+    if(event.key==='Escape'&&birdMode&&!editing&&!modalOpen()){event.preventDefault();closeBird();return;}
+    if(event.key==='Escape'&&feedOpen&&!editing){event.preventDefault();closeFeed();return;}
     if(event.key==='Escape'&&editing){
       if(pickingFiles){event.preventDefault();endFilePick();return;}
       event.preventDefault();closeEditor();
@@ -64849,7 +64954,218 @@ function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,onCoverC
   window.addEventListener('beforeunload',event=>{if(dirty||saving){event.preventDefault();event.returnValue='';}});
   rebuild('cover');
   const ready=Promise.all([albumLoad(),albumCoverLoad()]).then(([list,cover])=>{records=validAlbums(list);coverPhoto=cover;samplesHidden=true;loaded=true;rebuild();return true;}).catch(e=>{console.error(e);toast('浏览器存储不可用。请关闭旧版小屋窗口后刷新。');return false;});
-  return {open,close,ready,toast,fit:()=>view?.fit(),coverBounds:()=>view?.coverBounds(),isWorking:()=>processing||saving,prepareImport:async()=>{if(saving)return false;return !editing||await closeEditor();},isReady:()=>loaded,isOpen:()=>opened,getRecords:()=>records,getCoverPhoto:()=>coverPhoto,replaceRecords:list=>{records=validAlbums(list);rebuild();}};
+  return {open,close,openBird,closeBird,ready,toast,fit:()=>view?.fit(),coverBounds:()=>view?.coverBounds(),isWorking:()=>processing||saving,prepareImport:async()=>{if(saving)return false;return !editing||await closeEditor();},isReady:()=>loaded,isOpen:()=>opened,getRecords:()=>records,getCoverPhoto:()=>coverPhoto,replaceRecords:list=>{records=validAlbums(list);rebuild();}};
+}
+
+// A standalone vertical photo timeline for Lumi's growth. Bird photos are
+// grouped by shooting day: one album-style record per date, with all photos of
+// that day inside it. The album book/template UI is not used here.
+function createBirdTimeline({compressPhoto,onOpen,onClose}){
+  const $=id=>document.getElementById(id);
+  const page=$('bird-page'),list=$('bird-timeline'),empty=$('bird-empty'),dialog=$('bird-dialog');
+  const form=$('bird-form'),fileInput=$('bird-file');
+  let records=[],opened=false,loaded=false,loading=false,editing=null,draftPhotos=[],processing=false,saving=false,toastTimer=0;
+  installDateSelect('bird-date');
+  const isBirdRecord=record=>String(record?.id||'').startsWith('bird-');
+  const today=()=>new Date().toLocaleDateString('sv-SE');
+  const uid=()=>globalThis.crypto?.randomUUID?.()||'bird-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+  const now=()=>new Date().toISOString();
+  function toast(text){const el=$('bird-toast');if(!el)return;el.textContent=text;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2000);}
+  function error(text){$('bird-error').textContent=text;$('bird-error').hidden=false;}
+  function clearError(){$('bird-error').hidden=true;$('bird-error').textContent='';}
+  function sortRecords(){records.sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id));}
+  function uniquePhotos(photos){const seen=new Set();return photos.filter(photo=>photo&&photo.src&&!seen.has(photo.src)&&seen.add(photo.src));}
+  function dateParts(date){const [year,month,day]=String(date||'').split('-');return {year:year||'',month:month?String(+month):'',day:day?String(+day):''};}
+
+  async function normalizeBirdRecords(){
+    const all=await albumLoad();
+    const grouped=new Map();
+    for(const record of all.filter(isBirdRecord)){
+      if(!record?.date)continue;
+      if(!grouped.has(record.date))grouped.set(record.date,[]);
+      grouped.get(record.date).push(record);
+    }
+    const next=[];
+    for(const [date,group] of grouped){
+      group.sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))||String(a.id).localeCompare(String(b.id)));
+      const base={...group[0]};
+      const photos=uniquePhotos(group.flatMap(record=>Array.isArray(record.photos)?record.photos:[]));
+      base.photos=photos;
+      base.title=group.map(record=>record.title).find(Boolean)||'';
+      base.note=group.map(record=>record.note).find(Boolean)||'';
+      base.date=date;base.template=base.template||'letter';base.updatedAt=now();
+      try{validAlbums([base]);await albumSave(base);}catch{}
+      for(const extra of group.slice(1))try{await albumRemove(extra.id);}catch{}
+      next.push(base);
+    }
+    try{
+      const memories=await memoryLoad();
+      for(const memory of memories){
+        if(!memory||memory.objectId!=='bird'||!memory.photo||!memory.date)continue;
+        let record=next.find(item=>item.date===memory.date);
+        if(!record){
+          record={id:'bird-memory-'+memory.id,date:memory.date,title:memory.title||'小鸟',note:memory.note||'',template:'letter',photos:[],createdAt:memory.createdAt||now(),updatedAt:now()};
+          next.push(record);
+        }
+        if(!record.photos.some(photo=>photo.src===memory.photo))record.photos.push({src:memory.photo,crop:{x:.5,y:.5,zoom:1}});
+        if(!record.title&&memory.title)record.title=memory.title;
+        if(!record.note&&memory.note)record.note=memory.note;
+        try{validAlbums([record]);await albumSave(record);}catch{}
+      }
+    }catch{}
+    records=next.sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt.localeCompare(b.createdAt));
+  }
+  async function load(){
+    if(loaded||loading)return;loading=true;
+    try{await normalizeBirdRecords();loaded=true;render();}
+    catch(error){console.error(error);empty.hidden=false;empty.textContent='小鸟照片暂时无法读取，请稍后重试。';}
+    finally{loading=false;}
+  }
+  function render(){
+    list.replaceChildren();
+    if(!records.length){empty.hidden=false;empty.textContent='还没有小鸟的照片。点右上角「＋」添加第一张吧。';return;}
+    empty.hidden=true;let lastYear='';
+    for(const record of records){
+      if(!record.photos?.length)continue;
+      const parts=dateParts(record.date);
+      if(parts.year!==lastYear){lastYear=parts.year;const year=document.createElement('div');year.className='bird-year';year.textContent=`${parts.year} 年`;list.append(year);}
+      const article=document.createElement('article');article.className='bird-entry';
+      const date=document.createElement('div');date.className='bird-date';const day=document.createElement('strong');day.textContent=parts.day;const month=document.createElement('span');month.textContent=`${parts.month} 月`;date.append(day,month);
+      const card=document.createElement('div');card.className='bird-card';
+      if(record.photos.length===1){
+        const img=document.createElement('img');img.src=record.photos[0].src;img.alt=record.title||record.date;img.loading='lazy';img.decoding='async';card.append(img);
+      }else{
+        const grid=document.createElement('div');grid.className='bird-photo-grid';grid.dataset.count=String(record.photos.length);
+        for(const photo of record.photos){const img=document.createElement('img');img.src=photo.src;img.alt=record.title||record.date;img.loading='lazy';img.decoding='async';grid.append(img);}
+        card.append(grid);
+      }
+      const body=document.createElement('div');body.className='bird-body';
+      const title=document.createElement('h3');title.textContent=record.title||record.date.replaceAll('-','.');body.append(title);
+      if(record.note){const note=document.createElement('p');note.textContent=record.note;body.append(note);}
+      const count=document.createElement('span');count.className='bird-photo-count';count.textContent=`${record.photos.length} 张照片`;body.append(count);
+      const actions=document.createElement('div');actions.className='bird-actions';
+      const edit=document.createElement('button');edit.type='button';edit.textContent='编辑';edit.onclick=()=>openEditor(record);actions.append(edit);
+      const remove=document.createElement('button');remove.type='button';remove.textContent='删除';remove.onclick=()=>removeRecord(record);actions.append(remove);
+      body.append(actions);card.append(body);article.append(date,card);list.append(article);
+    }
+  }
+
+  function renderDrafts(){
+    const box=$('bird-previews');box.replaceChildren();
+    $('bird-upload-placeholder').hidden=false;
+    const uploadLabel=$('bird-upload-placeholder').querySelector('strong');
+    if(uploadLabel)uploadLabel.textContent=draftPhotos.length?'继续添加照片':'选择照片';
+    if(!draftPhotos.length){$('bird-photo-summary').hidden=true;$('bird-date-note').hidden=true;return;}
+    draftPhotos.forEach((photo,index)=>{
+      const item=document.createElement('div');item.className='bird-draft';
+      const img=document.createElement('img');img.src=photo.src;img.alt='';item.append(img);
+      const date=document.createElement('span');date.textContent=photo.date||'日期待定';item.append(date);
+      const remove=document.createElement('button');remove.type='button';remove.className='bird-draft-remove';remove.setAttribute('aria-label','移除这张照片');remove.textContent='×';remove.onclick=()=>{draftPhotos.splice(index,1);renderDrafts();};item.append(remove);
+      box.append(item);
+    });
+    const dates=[...new Set(draftPhotos.map(photo=>photo.date).filter(Boolean))];
+    const summary=$('bird-photo-summary');summary.hidden=false;
+    if(editing)summary.textContent=`共 ${draftPhotos.length} 张照片 · 保存到 ${$('bird-date').value}`;
+    else summary.textContent=`已选 ${draftPhotos.length} 张 · 按日期合并为 ${Math.max(1,dates.length)} 条记录`;
+    const note=$('bird-date-note');
+    if(editing){
+      note.hidden=true;
+    }else if(dates.length===1){
+      $('bird-date').value=dates[0];note.textContent=`已识别日期：${dates[0]}`;note.hidden=false;
+    }else if(dates.length>1){
+      $('bird-date').value=dates[0];note.textContent=`识别到 ${dates.length} 个日期，保存时会按日期分别合并`;note.hidden=false;
+    }else{
+      note.textContent='没有识别到日期，将使用日期栏的日期';note.hidden=false;
+    }
+  }
+  function openEditor(record=null){
+    if(processing||saving)return;
+    editing=record;
+    draftPhotos=record?(record.photos||[]).map(photo=>({src:photo.src,date:record.date})):[];
+    form.reset();$('bird-dialog-title').textContent=record?'编辑小鸟照片':'添加小鸟照片';
+    $('bird-date').value=record?.date||today();$('bird-title').value=record?.title||'';$('bird-note').value=record?.note||'';
+    $('bird-delete').hidden=!record;$('bird-save').disabled=false;$('bird-file').value='';$('bird-error').hidden=true;renderDrafts();
+    dialog.showModal();setTimeout(()=>$('bird-title').focus(),0);
+  }
+  function closeDialog(){if(processing||saving)return;dialog.close();editing=null;draftPhotos=[];}
+  async function addFiles(files){
+    if(!files?.length||processing||saving)return;
+    processing=true;$('bird-save').disabled=true;clearError();
+    try{
+      for(const file of files){
+        try{
+          const src=await compressPhoto(file,'小鸟');
+          const date=await resolvePhotoDate(file);
+          draftPhotos.push({src,date:date||''});
+          renderDrafts();
+        }catch(error){error(error.message||`${file.name} 读取失败。`);}
+      }
+    }finally{processing=false;$('bird-save').disabled=false;fileInput.value='';}
+  }
+  async function save(event){
+    event.preventDefault();if(processing||saving)return;clearError();
+    const date=$('bird-date').value;if(!date){error('请选择日期。');return;}
+    if(!draftPhotos.length){error('请先选择至少一张照片。');return;}
+    if(editing&&draftPhotos.length>24){error('一条记录最多保存 24 张照片。');return;}
+    saving=true;$('bird-save').disabled=true;$('bird-delete').disabled=true;
+    try{
+      const title=$('bird-title').value.trim(),note=$('bird-note').value.trim();
+      const photos=draftPhotos.map(photo=>({src:photo.src,crop:{x:.5,y:.5,zoom:1}}));
+      if(editing){
+        const existing=records.find(record=>record.id===editing.id);
+        const conflict=records.find(record=>record.id!==editing.id&&record.date===date);
+        if(conflict){
+          conflict.photos=uniquePhotos([...(conflict.photos||[]),...photos]);
+          conflict.title=title||conflict.title;conflict.note=note||conflict.note;conflict.updatedAt=now();
+          validAlbums([conflict]);await albumSave(conflict);await albumRemove(editing.id);
+          records=records.filter(record=>record.id!==editing.id);records=records.filter(record=>record.id!==conflict.id);records.push(conflict);
+        }else{
+          const record={id:editing.id,date,title,note,template:existing?.template||'letter',photos,createdAt:existing?.createdAt||now(),updatedAt:now()};
+          validAlbums([record]);await albumSave(record);records=records.filter(item=>item.id!==editing.id);records.push(record);
+        }
+        toast('已保存');
+      }else{
+        const fallback=date;
+        const groups=new Map();
+        for(const photo of draftPhotos){const day=photo.date||fallback;if(!groups.has(day))groups.set(day,[]);groups.get(day).push({src:photo.src,crop:{x:.5,y:.5,zoom:1}});}
+        for(const [day,dayPhotos] of groups){
+          if(dayPhotos.length>24)throw new Error('同一天最多保存 24 张照片。');
+          const existing=records.find(record=>record.date===day);
+          if(existing){
+            existing.photos=uniquePhotos([...(existing.photos||[]),...dayPhotos]);
+            existing.title=title||existing.title;existing.note=note||existing.note;existing.updatedAt=now();
+            validAlbums([existing]);await albumSave(existing);
+          }else{
+            const record={id:'bird-'+uid(),date:day,title,note,template:'letter',photos:dayPhotos,createdAt:now(),updatedAt:now()};
+            validAlbums([record]);await albumSave(record);records.push(record);
+          }
+        }
+        toast(groups.size>1?`已加入 ${groups.size} 天的小鸟照片`:'照片已加入时间线');
+      }
+      records=[...new Map(records.map(record=>[record.id,record])).values()];sortRecords();dialog.close();editing=null;draftPhotos=[];render();
+    }catch(error){error(error.name==='QuotaExceededError'?'存储空间不足，请先导出备份并整理照片。':error.message||'保存失败，请重试。');}
+    finally{saving=false;$('bird-save').disabled=false;$('bird-delete').disabled=false;}
+  }
+  async function removeRecord(record){
+    if(!record||saving)return;
+    if(!await confirmAction('删除这一天的照片？',`${record.date} · ${record.photos?.length||0} 张照片会从成长时间线删除。`,'删除','取消'))return;
+    try{saving=true;await albumRemove(record.id);records=records.filter(item=>item.id!==record.id);render();toast('照片已删除');}
+    catch{toast('删除失败，请重试。');}
+    finally{saving=false;}
+  }
+  async function open(){
+    if(opened){page.hidden=false;return true;}
+    await load();opened=true;onOpen?.();page.hidden=false;try{$('bird-back').focus({preventScroll:true});}catch{}return true;
+  }
+  function close(){if(dialog.open)dialog.close();editing=null;draftPhotos=[];opened=false;page.hidden=true;onClose?.();return true;}
+  $('bird-back').onclick=close;$('bird-add').onclick=()=>openEditor();
+  $('bird-dialog-close').onclick=closeDialog;$('bird-cancel').onclick=closeDialog;
+  form.addEventListener('submit',save);
+  fileInput.addEventListener('change',()=>addFiles([...fileInput.files]));
+  $('bird-delete').onclick=()=>{if(editing)removeRecord(editing).then(()=>{if(!saving)dialog.close();});};
+  document.addEventListener('keydown',event=>{if(!opened||event.key!=='Escape')return;if(dialog.open){event.preventDefault();closeDialog();return;}event.preventDefault();close();});
+  const ready=load();
+  return {open,close,ready,isOpen:()=>opened,render};
 }
 
 function moveCinemaPhotos(items,from,to){
@@ -65672,25 +65988,39 @@ function createPageTransition({room,home,hideHome}){
 }
 
 const BIRD_TOUR_STOPS=[
-  {id:'bird',name:'小木屋',text:'这是我的小木屋。点我可以重新导览，点木屋可以添加回忆。'},
-  {id:'photos',name:'照片墙',text:'照片墙里藏着我们的相册。点击进入，可以翻看照片、写故事，收藏每个小日常。'},
-  {id:'guitar',name:'吉他',text:'点击这把吉他，可以记下和它有关的回忆。'},
-  {id:'map',name:'地图',text:'点击地图，进入我们的足迹。选一座城市，记录去过的地方和旅途中的照片。'},
-  {id:'screen',name:'幕布',text:'点击幕布，进入客厅投影。把喜欢的照片放进清单，坐下来慢慢看。'}
+  {id:'bird',name:'小木屋',text:'这里是 Lumi 的小木屋，记着 Lumi 从小到大的变化。欢迎随时来找 Lumi 玩～'},
+  {id:'photos',name:'照片墙',text:'照片墙上挂着一些美丽的照片，旁边这本绿色手帐，记着我们日常的点点滴滴。'},
+  {id:'studio',name:'录音台',text:'录音台里的视频，能听到我们一起录过的歌。'},
+  {id:'screen',name:'投影',text:'这块幕布上放映着许多大合照，都是我们的好朋友！'},
+  {id:'map',name:'地图',text:'地图上标着我们一起去过的每一座城市，点开城市，就能看到那时的回忆哦～'}
 ];
+const HOME_STOP={title:'回到小木屋',text:'导览结束啦。这间小屋虽然不大，却还有很多小彩蛋等着你来探索～'};
+const ENTER_LABELS={bird:'看看 Lumi',photos:'进入相册',studio:'进入录音台',screen:'进入投影',map:'进入足迹'};
+const ENTER_ARIA={bird:'打开 Lumi 的成长照片',photos:'进入相册',studio:'进入录音台',screen:'进入投影',map:'进入足迹地图'};
 
-function createBirdTour({room,home}){
-  const get=id=>document.getElementById(id),cue=get('bird-tour-cue'),panel=get('bird-tour-panel');
+function createBirdTour({room,home,onEnter}){
+  const get=id=>document.getElementById(id),cue=get('bird-tour-cue'),panel=get('bird-tour-panel'),hit=get('bird-tour-hit'),hitLabel=hit?.querySelector('.bird-tour-hit-label'),hitSvg=hit?.querySelector('.bird-tour-hit-outline'),hitLine=hit?.querySelector('.bird-tour-hit-line'),hitShine=hit?.querySelector('.bird-tour-hit-shine'),hitHalo=hit?.querySelector('.bird-tour-hit-halo');
   const title=get('bird-tour-title'),copy=get('bird-tour-copy'),progress=get('bird-tour-progress'),next=get('bird-tour-next'),prev=get('bird-tour-prev'),skip=get('bird-tour-skip'),startBtn=get('bird-tour-start'),exploreBtn=get('bird-tour-explore');
-  let state='hidden',index=-1,frame=0,token=0,previousFocus=null,direction=1;
+  let state='hidden',index=-1,frame=0,token=0,previousFocus=null,direction=1,hitOutline=null;
   function highlight(id){document.querySelectorAll('[data-object]').forEach(el=>el.classList.toggle('tour-target',el.dataset.object===id));}
+  function hideHit(){hitOutline=null;if(hit)hit.hidden=true;}
+  function insideOutline(x,y){
+    if(!hitOutline||hitOutline.length<3)return true;
+    let inside=false;
+    for(let i=0,j=hitOutline.length-1;i<hitOutline.length;j=i++){
+      const a=hitOutline[i],b=hitOutline[j];
+      if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x))inside=!inside;
+    }
+    return inside;
+  }
   function layout(){
-    frame=0;if(state==='hidden'||home.hidden)return;
-    if(state==='flying'){frame=requestAnimationFrame(layout);return;}
+    frame=0;if(state==='hidden'||home.hidden){hideHit();return;}
+    if(state==='flying'){hideHit();frame=requestAnimationFrame(layout);return;}
     const w=home.clientWidth,h=home.clientHeight,stop=BIRD_TOUR_STOPS[index];
-    const a=room.birdTourAnchor(state==='stop'?stop?.id:null,w,h);if(!a)return;
+    const a=room.birdTourAnchor(state==='stop'?stop?.id:null,w,h);if(!a){hideHit();return;}
     const x=Math.max(22,Math.min(w-22,a.bird.x)),y=Math.max(90,Math.min(h-100,a.bird.y));
     if(state==='cue'){
+      hideHit();
       const cw=cue.offsetWidth,ch=cue.offsetHeight;cue.style.left=Math.max(12,Math.min(w-cw-12,x-cw/2))+'px';cue.style.top=Math.max(95,y-ch-18)+'px';cue.style.visibility='visible';
     }else{
       const pw=panel.offsetWidth,ph=panel.offsetHeight;
@@ -65702,26 +66032,40 @@ function createBirdTour({room,home}){
         py=Math.max(100,Math.min(h-ph-96,y-ph/2));
       }
       panel.style.left=px+'px';panel.style.top=py+'px';panel.style.visibility='visible';
+      if(a.target){
+        const raw=a.outline?.length>=3?a.outline:[{x:a.target.left,y:a.target.top},{x:a.target.right,y:a.target.top},{x:a.target.right,y:a.target.bottom},{x:a.target.left,y:a.target.bottom}];
+        const xs=raw.map(p=>p.x),ys=raw.map(p=>p.y);
+        const left=Math.max(0,Math.min(...xs)-2),top=Math.max(0,Math.min(...ys)-2);
+        const right=Math.min(w,Math.max(...xs)+2),bottom=Math.min(h,Math.max(...ys)+2);
+        if(right-left>=24&&bottom-top>=24){
+          const width=right-left,height=bottom-top;
+          hit.style.left=left+'px';hit.style.top=top+'px';hit.style.width=width+'px';hit.style.height=height+'px';
+          hitSvg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+          const points=raw.map(p=>`${(p.x-left).toFixed(1)},${(p.y-top).toFixed(1)}`).join(' ');
+          hitLine.setAttribute('points',points);hitShine.setAttribute('points',points);hitHalo.setAttribute('points',points);
+          hitOutline=raw;hit.style.visibility='visible';hit.hidden=false;
+        }else hideHit();
+      }else hideHit();
     }
     frame=requestAnimationFrame(layout);
   }
   function animateLayout(){if(!frame)frame=requestAnimationFrame(layout);}
-  function setNextLabel(label){next.textContent=label;next.setAttribute('aria-label',label==='完成'?'完成导览':'下一步');}
+  function setNextLabel(label){next.textContent=label;next.setAttribute('aria-label',label);}
   function showCue(){if(state!=='hidden'||!room||home.hidden)return;state='cue';cue.style.visibility='hidden';cue.hidden=false;home.classList.add('bird-tour-visible');room.birdTourCue(true);animateLayout();}
   function dismissCue(){
     if(state!=='cue')return;
     ++token;state='hidden';index=-1;cancelAnimationFrame(frame);frame=0;
-    cue.hidden=true;home.classList.remove('bird-tour-visible');highlight(null);room?.birdTourCue(false);
+    cue.hidden=true;hideHit();home.classList.remove('bird-tour-visible');highlight(null);room?.birdTourCue(false);
     get('opening-replay')?.focus({preventScroll:true});
   }
   function cancel({focus=false}={}){
     ++token;state='hidden';index=-1;cancelAnimationFrame(frame);frame=0;
-    cue.hidden=true;panel.hidden=true;skip.hidden=true;home.classList.remove('bird-tour-visible','bird-tour-open');highlight(null);setNextLabel('下一步');
+    cue.hidden=true;panel.hidden=true;hit.hidden=true;skip.hidden=true;home.classList.remove('bird-tour-visible','bird-tour-open');highlight(null);setNextLabel('下一步');
     room?.endBirdTour();room?.birdTourCue(false);
     if(focus&&previousFocus?.isConnected&&!previousFocus.closest('[hidden]'))previousFocus.focus({preventScroll:true});
   }
   function travel(destination,{skipTour=false}={}){
-    const current=++token;state='flying';panel.dataset.state=state;panel.hidden=true;highlight(null);next.disabled=true;prev.disabled=true;
+    const current=++token;state='flying';panel.dataset.state=state;panel.hidden=true;hideHit();highlight(null);next.disabled=true;prev.disabled=true;
     if(skipTour){skip.hidden=true;get('opening-replay')?.focus({preventScroll:true});}else skip.focus({preventScroll:true});
     const started=room.flyBirdTour(destination,()=>{
       if(current!==token)return;
@@ -65729,11 +66073,13 @@ function createBirdTour({room,home}){
       if(panel.hidden)panel.style.visibility='hidden';
       panel.hidden=false;next.disabled=false;
       if(destination==='home'){
-        state='done';panel.dataset.state=state;title.textContent='小屋交给你啦';copy.textContent='我回到小木屋了。现在可以自由点击家具，探索我们的故事。点完成结束导览，也可以回到上一步。';progress.textContent='导览完成';prev.disabled=false;setNextLabel('完成');
+        state='done';panel.dataset.state=state;title.textContent=HOME_STOP.title;copy.textContent=HOME_STOP.text;progress.textContent=`${BIRD_TOUR_STOPS.length+1} / ${BIRD_TOUR_STOPS.length+1}`;prev.disabled=false;setNextLabel('完成');
       }else{
         state='stop';panel.dataset.state=state;const stop=BIRD_TOUR_STOPS[index];
         title.textContent=stop.name;copy.textContent=stop.text;progress.textContent=`${index+1} / ${BIRD_TOUR_STOPS.length}`;
-        prev.disabled=index===0;highlight(stop.id);setNextLabel('下一步');
+        if(hitLabel)hitLabel.textContent=ENTER_LABELS[stop.id]||'进入';
+        hit.setAttribute('aria-label',ENTER_ARIA[stop.id]||`进入${stop.name}`);
+        prev.disabled=index===0;highlight(stop.id);setNextLabel(index===BIRD_TOUR_STOPS.length-1?'回到小木屋':'下一步');
       }
       (direction<0&&!prev.disabled?prev:next).focus({preventScroll:true});
     },skipTour);
@@ -65746,6 +66092,7 @@ function createBirdTour({room,home}){
     cue.hidden=true;skip.hidden=false;home.classList.add('bird-tour-open','bird-tour-visible');index=0;direction=1;travel(BIRD_TOUR_STOPS[index].id);animateLayout();return true;
   }
   next.onclick=()=>{if(state==='done'){cancel({focus:true});return;}if(state!=='stop')return;direction=1;index++;travel(index===BIRD_TOUR_STOPS.length?'home':BIRD_TOUR_STOPS[index].id);};
+  hit.onclick=event=>{if(state!=='stop')return;if(event.detail!==0&&!hitLabel?.contains(event.target)&&!insideOutline(event.clientX,event.clientY))return;const stop=BIRD_TOUR_STOPS[index];if(stop)onEnter?.(stop.id);};
   prev.onclick=()=>{if(!['stop','done'].includes(state)||index<=0)return;direction=-1;index--;travel(BIRD_TOUR_STOPS[index].id);};
   startBtn.onclick=start;exploreBtn.onclick=dismissCue;skip.onclick=()=>{if(state==='done'||state==='cue'||state==='hidden'){cancel({focus:true});return;}if(state==='stop'||state==='flying')travel('home',{skipTour:true});};
   document.addEventListener('keydown',event=>{if(state==='hidden'||home.hidden||home.inert||document.querySelector('dialog[open]'))return;if(event.key==='Escape'){event.preventDefault();cancel({focus:true});}});
@@ -65778,8 +66125,8 @@ document.addEventListener('click',event=>{
   if(control)blurTouched(control);
 });
 document.addEventListener('keydown',event=>{if(event.key==='Tab'||event.key.startsWith('Arrow'))setPointerFocus(false);},true);
-document.addEventListener('contextmenu',event=>{if(!event.target.closest('input,textarea,select,[contenteditable="true"]'))event.preventDefault();});
-document.addEventListener('selectstart',event=>{if(!event.target.closest('input,textarea,select,[contenteditable="true"]'))event.preventDefault();});
+document.addEventListener('contextmenu',event=>{if(!(event.target instanceof Element)||!event.target.closest('input,textarea,select,[contenteditable="true"]'))event.preventDefault();});
+document.addEventListener('selectstart',event=>{if(!(event.target instanceof Element)||!event.target.closest('input,textarea,select,[contenteditable="true"]'))event.preventDefault();});
 
 const $=id=>document.getElementById(id);
 const ICONS={mail:'<rect x="2" y="4" width="16" height="12" rx="2"/><path d="m3 5 7 6 7-6"/>',back:'<path d="m10.5 4-6 6 6 6M4.5 10h11"/>',map:'<path d="m2 5 5-2 6 2 5-2v14l-5 2-6-2-5 2ZM7 3v14M13 5v14"/>',search:'<circle cx="8" cy="8" r="5"/><path d="m12 12 5 5"/>',home:'<path d="m3 10 7-7 7 7v7H3z"/><path d="M8 17v-6h4v6"/>',box:'<rect x="3" y="4" width="14" height="13" rx="3"/><path d="M7 4V2h6v2M3 9h14M8 12h4"/>',plus:'<path d="M10 4v12M4 10h12"/>',minus:'<path d="M4 10h12"/>',close:'<path d="m5 5 10 10M15 5 5 15"/>',reset:'<path d="M4 7a7 7 0 1 1-1 6M4 3v4h4"/>',heart:'<path d="M10 17S2 12 2 7a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 5-8 10-8 10Z"/>',music:'<path d="M8 14V4l8-2v10M8 7l8-2"/><ellipse cx="5" cy="15" rx="3" ry="2"/><ellipse cx="13" cy="13" rx="3" ry="2"/>',mic:'<rect x="7" y="2" width="6" height="11" rx="3"/><path d="M4 9v1a6 6 0 0 0 12 0V9M10 16v3M7 19h6"/>',film:'<rect x="2" y="3" width="16" height="12" rx="2"/><path d="m8 6 5 3-5 3ZM10 15v3M6 18h8"/>',bird:'<path d="M4 16c1-3 2-4 3-5V7a4 4 0 0 1 7-3l3 2-3 1c0 7-4 10-10 9Z"/><path d="M7 11c0 2 2 3 4 2M9 16v2M12 16v2"/><circle cx="11" cy="5" r=".6"/>',photo:'<rect x="2" y="3" width="16" height="14" rx="2"/><circle cx="7" cy="7" r="1.5"/><path d="m3 15 5-5 3 3 3-4 4 5"/>',move:'<path d="M10 2v16M2 10h16M7 5l3-3 3 3M7 15l3 3 3-3M5 7l-3 3 3 3M15 7l3 3-3 3"/>',arrow:'<path d="M3 10h14m-5-5 5 5-5 5"/>',vase:'<path d="M7 2h6M8 2v3c0 1.6-2 2.2-2 4.1v5c0 1.8 1.6 2.6 4 2.6s4-.8 4-2.6v-5C14 7.2 12 6.6 12 5V2M10 8.4c-1 .7-1.6 1.7-1.7 2.9"/>',moon:'<path d="M15.5 12.6A6.5 6.5 0 0 1 7.4 4.5a6.5 6.5 0 1 0 8.1 8.1Z"/>',sun:'<circle cx="10" cy="10" r="3.4"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/>',download:'<path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/>',upload:'<path d="M10 13V2m-4 4 4-4 4 4M3 13v4h14v-4"/>'};
@@ -65788,7 +66135,7 @@ document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.datase
 installDateSelect('album-date');
 installDateSelect('memory-date');
 const OBJECTS={guitar:{name:'吉他',icon:'music'},studio:{name:'录音台',icon:'mic'},screen:{name:'幕布',icon:'film'},photos:{name:'照片墙',icon:'photo'},vase:{name:'花瓶',icon:'vase'},bird:{name:'小鸟屋',icon:'home'},sofa:{name:'沙发',icon:'heart'}};
-let albumRoomPages=[],memories=[],selectedId=null,roomView,birdTour,travelApp,albumApp,cinemaApp,studioApp,gumballApp,openingApp,pageTransition,editingId=null,formObjectId=null,draftPhoto=null,photoTask=null,photoGeneration=0,storageReady=false,memoryDirty=false,memorySaving=false,importing=false;
+let albumRoomPages=[],memories=[],selectedId=null,roomView,birdTour,travelApp,albumApp,birdTimeline,cinemaApp,studioApp,gumballApp,openingApp,pageTransition,editingId=null,formObjectId=null,draftPhoto=null,photoTask=null,photoGeneration=0,storageReady=false,memoryDirty=false,memorySaving=false,importing=false;
 let nightChoice=false;try{nightChoice=localStorage.getItem('little-us-mood')==='night';}catch{}
 function localDate(){const now=new Date();return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;}
 let toastTimer;
@@ -65811,7 +66158,7 @@ function renderObject(){
 }
 function selectObject(id,hit){if(pageTransition?.isActive())return;
   if(id&&(id.startsWith('tv-')||id.startsWith('studio-drawer-'))){birdTour?.cancel();$('object-panel').hidden=true;$('furniture-popover').hidden=true;roomView?.toggleCabinet(id);return;}
-  if(id==='sofa'||id==='rug'||id==='table'||id==='wall'||id==='entry-rug'||id==='floor'||id==='cushion-1'||id==='cushion-2'||id==='door'){birdTour?.cancel();$('object-panel').hidden=true;roomView?.selectObject(id);showFurniture(id);return;}if(hit?.action==='bird-tour'){if(!birdTour?.isActive()){if(modalOpen())return;$('object-panel').hidden=true;birdTour?.start();}return;}birdTour?.cancel();const route={photos:'#album',map:'#map',screen:'#cinema',studio:'#studio',guitar:'#studio',gumball:'#gumball'}[id];if(route){location.hash=route;return;}if(!OBJECTS[id])return;selectedId=id;roomView?.selectObject(id);renderObject();$('object-panel').hidden=false;}
+  if(id==='sofa'||id==='rug'||id==='table'||id==='wall'||id==='entry-rug'||id==='floor'||id==='cushion-1'||id==='cushion-2'||id==='door'){birdTour?.cancel();$('object-panel').hidden=true;roomView?.selectObject(id);showFurniture(id);return;}if(hit?.action==='bird-tour'){if(!birdTour?.isActive()){if(modalOpen())return;$('object-panel').hidden=true;birdTour?.start();}return;}if(id==='bird'){birdTour?.cancel();$('object-panel').hidden=true;Promise.resolve(birdTimeline?.open()).catch(console.error);return;}birdTour?.cancel();const route={photos:'#album',map:'#map',screen:'#cinema',studio:'#studio',guitar:'#studio',gumball:'#gumball'}[id];if(route){location.hash=route;return;}if(!OBJECTS[id])return;selectedId=id;roomView?.selectObject(id);renderObject();$('object-panel').hidden=false;}
 function renderMemories(){renderObject();}
 async function refreshMemories(){renderMemories();try{await roomView?.setPhotos(memories);}catch(error){console.warn(error);toast('照片预览加载失败，请刷新。');}}
 function showDraftPhoto(){ $('photo-preview').hidden=!draftPhoto;$('upload-placeholder').hidden=!!draftPhoto;$('remove-photo').hidden=!draftPhoto;if(draftPhoto)$('photo-preview').src=draftPhoto;else $('photo-preview').removeAttribute('src');}
@@ -65979,7 +66326,7 @@ $('furniture-close').onclick=()=>{$('furniture-popover').hidden=true;roomView?.s
 
 try{
   roomView=createRoom($('scene'),selectObject);
-  birdTour=createBirdTour({room:roomView,home:$('app')});
+  birdTour=createBirdTour({room:roomView,home:$('app'),onEnter:id=>selectObject(id)});
   $('mood-toggle').onclick=()=>{nightChoice=!nightChoice;try{localStorage.setItem('little-us-mood',nightChoice?'night':'day');}catch{}showMood(nightChoice);};
   showMood(nightChoice);
   for(const id of ['sofa','rug','table','wall','entry-rug','floor','cushion-1','cushion-2','door'])roomView.setFurniture(id,furnitureChoice[id]);
@@ -66017,12 +66364,13 @@ function hideRoomForPage(force=false){
   $('app').hidden=true;roomView?.setActive(false);
 }
 function restoreRoom(){
-  if(pageTransition?.isActive()||openingApp?.isActive()||travelApp?.isOpen()||albumApp?.isOpen()||cinemaApp?.isOpen()||studioApp?.isOpen()||gumballApp?.isOpen())return;
+  if(pageTransition?.isActive()||openingApp?.isActive()||travelApp?.isOpen()||albumApp?.isOpen()||birdTimeline?.isOpen()||cinemaApp?.isOpen()||studioApp?.isOpen()||gumballApp?.isOpen())return;
   $('app').hidden=false;updateMapPins();roomView?.setActive(true);
 }
 travelApp=createTravelApp({compressPhoto:file=>compressPhoto(file,'足迹'),icon,onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
 travelApp.ready.then(updateMapPins);
 albumApp=createAlbumApp({compressPhoto:file=>compressPhoto(file,'相册'),onCoverChange:(pages,coverPhoto)=>{albumRoomPages=pages;return roomView?.setAlbumPages(pages,coverPhoto);},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
+birdTimeline=createBirdTimeline({compressPhoto:file=>compressPhoto(file,'相册'),onOpen:hideRoomForPage,onClose:restoreRoom});
 cinemaApp=createCinemaApp({compressPhoto:file=>compressPhoto(file,'影院'),onCoverChange:src=>roomView?.setProjectionPhoto(src),getRoomPhotos:async()=>{await memoryReady;return memories;},getAlbumPages:async()=>{await albumApp.ready;return albumRoomPages;},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
 studioApp=createStudioApp({onOpen:hideRoomForPage,onClose:restoreRoom});
 gumballApp=createGumballApp({onOpen:hideRoomForPage,onClose:restoreRoom});

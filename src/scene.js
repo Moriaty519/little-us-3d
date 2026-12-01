@@ -53,7 +53,7 @@ export function createRoom(container, onSelect, {projection=false}={}) {
   const projectionPlayer=createProjectionPlayer(renderer,()=>sceneDirty=true);
   const built=buildIllustratedRoom({scene,room,renderer,screenTexture:projectionPlayer.texture,
     onChange:()=>{sceneDirty=true;renderer.shadowMap.needsUpdate=true;}});
-  const {map,screen,photoWall,pegboard,guitar,bird,house,birdCharacter,baseShadow}=built;
+  const {map,screen,photoWall,pegboard,guitar,studio,bird,house,birdCharacter,baseShadow}=built;
   const mapPlane=built.mapSurface,screenImage=built.filmPlane,guitarPortal=built.guitarPortal,gumball=built.gumball;
   const ink=applyHandDrawnStyle({scene,room,renderer,...built.lights,THREE},{relight:false,ink:'#3a2a1f',inkWidth:.95,transparent:true,drawInk:false});
   built.track(ink.warmShadow,'value',.12);
@@ -80,9 +80,10 @@ export function createRoom(container, onSelect, {projection=false}={}) {
     targets:{
       bird:{object:bird,point:tourPoint(house,[-.52,.65,1.0])},
       photos:{object:photoWall,point:tourPoint(photoWall,[-1.02,-.55,1.25])},
+      studio:{object:studio,point:tourPoint(studio,[0,1.6,.9])},
       guitar:{object:guitar,point:tourPoint(guitar,[-.55,1.10,1.15])},
       map:{object:map,point:tourPoint(map,[-.55,-.42,1.15])},
-      screen:{object:screen,point:tourPoint(screen,[-1.35,-.36,1.15])},
+      screen:{object:screen,point:tourPoint(screen,[1.28,-.36,1.15])},
       home:{object:bird}
     }});
   const reducedLife=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -94,6 +95,11 @@ export function createRoom(container, onSelect, {projection=false}={}) {
   function hit(event){
     camera.updateMatrixWorld();
     const rect=renderer.domElement.getBoundingClientRect();
+    if(birdCharacter){
+      const bp=birdCharacter.group.localToWorld(new THREE.Vector3(0,1.3,.85)).project(camera);
+      const bx=rect.left+(bp.x+1)*rect.width/2,by=rect.top+(1-bp.y)*rect.height/2;
+      if(bp.z>-1&&bp.z<1&&Math.hypot(event.clientX-bx,event.clientY-by)<26)return {userData:{objectId:'bird',action:'bird-tour'}};
+    }
     pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
     raycaster.setFromCamera(pointer,camera);
     const hits=raycaster.intersectObjects(room.children,true);
@@ -112,6 +118,8 @@ export function createRoom(container, onSelect, {projection=false}={}) {
       if(isBird&&h.distance<=near)return {userData:{objectId:'bird',action:'bird-tour'}};
       if(picked){
         if(picked.userData.objectId==='bird'){if(h.distance<=near)houseHit=houseHit||picked;continue;}
+        // A closer birdhouse proxy must beat the floor behind it.
+        if(houseHit&&h.distance>near)return houseHit;
         return picked;
       }
       // Furniture behind a wall is not clickable.

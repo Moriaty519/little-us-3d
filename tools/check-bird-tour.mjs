@@ -5,7 +5,7 @@ const encode=source=>'data:text/javascript;base64,'+Buffer.from(source).toString
 const source=(await fs.readFile(new URL('../src/bird-tour-flight.js',import.meta.url),'utf8')).replace("from 'three'",`from '${new URL('../dist/assets/three.module.js',import.meta.url)}'`);
 const {createBirdTourFlight}=await import(encode(source));
 const {BIRD_TOUR_STOPS}=await import(encode(await fs.readFile(new URL('../src/bird-tour.js',import.meta.url),'utf8')));
-assert.deepEqual(BIRD_TOUR_STOPS.map(s=>s.id),['bird','photos','guitar','map','screen']);
+assert.deepEqual(BIRD_TOUR_STOPS.map(s=>s.id),['bird','photos','studio','screen','map']);
 const room=new THREE.Group(),house=new THREE.Group(),bird=new THREE.Group();room.add(house);house.add(bird);
 room.position.set(2,0,3);room.rotation.y=.2;house.position.set(3.65,1.36,2.6);house.rotation.y=-.18;bird.position.set(0,.251,.646);bird.rotation.y=.65;bird.scale.setScalar(.16);
 const rest={position:bird.position.clone(),quaternion:bird.quaternion.clone(),scale:bird.scale.clone()};
@@ -28,7 +28,7 @@ for(const id of [...BIRD_TOUR_STOPS.map(s=>s.id),'home']){
  room.updateWorldMatrix(true,true);const forward=new THREE.Vector3(0,0,1).applyQuaternion(bird.getWorldQuaternion(new THREE.Quaternion()));forward.y=0;forward.normalize();const viewer=camera.getWorldPosition(new THREE.Vector3()).sub(bird.getWorldPosition(new THREE.Vector3()));viewer.y=0;viewer.normalize();assert.ok(forward.dot(viewer)>.999,'arrived bird must face the camera');
  assert.ok(camera.matrixWorld.equals(cameraRest),'tour must preserve the viewing camera');
 }
-assert.deepEqual(arrivals,['bird','photos','guitar','map','screen','home']);
+assert.deepEqual(arrivals,['bird','photos','studio','screen','map','home']);
 flight.end();assert.equal(bird.parent,house);assert.ok(bird.position.equals(rest.position));assert.ok(bird.quaternion.equals(rest.quaternion));assert.ok(bird.scale.equals(rest.scale));assert.equal(controls.enabled,true);
 flight.begin();
 let redirected=[];

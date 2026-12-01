@@ -21,12 +21,16 @@
   <main id="app" inert>
     <div id="scene" role="img" aria-label="温暖的三维情侣小屋，包含吉他、桌面立式话筒、投影幕布、小木鸟屋、茶几、地毯上的扭蛋机、两只软矮坐枕和花瓶、房门和中国地图"></div>
     <aside id="bird-tour-cue" class="bird-tour-cue" hidden aria-label="Lumi 的小屋邀请">
-      <p>我是lumi，欢迎来到雪海的小屋，让我带你参观一圈吧</p>
+      <p>Hi，欢迎来到雪海小屋，让 Lumi 先带你逛一圈吧！</p>
       <div class="bird-tour-cue-actions"><button id="bird-tour-start" type="button">跟随参观</button><button id="bird-tour-explore" type="button">自由探索</button></div>
     </aside>
     <button id="bird-tour-skip" class="bird-tour-skip" hidden>跳过导览</button>
-    <aside id="bird-tour-panel" class="bird-tour-panel" hidden aria-label="鹦鹉的小屋导览">
-      <div class="bird-tour-heading"><span>小鹦鹉带你逛</span><span id="bird-tour-progress"></span></div>
+    <button id="bird-tour-hit" class="bird-tour-hit" type="button" hidden aria-label="进入">
+      <svg class="bird-tour-hit-outline" aria-hidden="true" preserveAspectRatio="none"><defs><filter id="bird-tour-hit-glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter></defs><polygon id="bird-tour-hit-halo" class="bird-tour-hit-halo" filter="url(#bird-tour-hit-glow)"></polygon><polygon id="bird-tour-hit-line" class="bird-tour-hit-line"></polygon><polygon id="bird-tour-hit-shine" class="bird-tour-hit-shine"></polygon></svg>
+      <span class="bird-tour-hit-label" aria-hidden="true">进入</span>
+    </button>
+    <aside id="bird-tour-panel" class="bird-tour-panel" hidden aria-label="Lumi 的小屋导览">
+      <div class="bird-tour-heading"><span>Lumi 带你逛</span><span id="bird-tour-progress"></span></div>
       <div role="status" aria-live="polite" aria-atomic="true"><h2 id="bird-tour-title"></h2><p id="bird-tour-copy"></p></div>
       <div class="bird-tour-actions"><button id="bird-tour-prev">上一步</button><button id="bird-tour-next">下一步</button></div>
     </aside>
@@ -70,7 +74,7 @@
   </section>
   <dialog id="travel-lightbox" aria-labelledby="travel-lightbox-title"><button id="travel-lightbox-close" class="close-button" aria-label="关闭照片" data-icon="close"></button><h2 id="travel-lightbox-title"></h2><img id="travel-lightbox-image" alt=""><video id="travel-lightbox-video" controls playsinline hidden></video><div class="travel-lightbox-controls"><button id="travel-photo-prev" class="travel-soft-button" aria-label="上一张照片">← 上一张</button><span id="travel-photo-index"></span><button id="travel-photo-next" class="travel-soft-button" aria-label="下一张照片">下一张 →</button></div></dialog>
   <section id="album-page" hidden aria-label="我们的时光手帐">
-    <header class="album-topbar"><button id="album-back" class="travel-soft-button album-icon-btn" aria-label="返回小屋"><span data-icon="back"></span></button><h1>相册</h1><div class="album-top-actions"><button id="album-feed-open" class="travel-soft-button" type="button">时间轴</button><button id="album-add" class="travel-primary album-icon-btn" aria-label="写一页"><span data-icon="plus"></span></button></div></header>
+    <header class="album-topbar"><button id="album-back" class="travel-soft-button album-icon-btn" aria-label="返回小屋"><span data-icon="back"></span></button><h1 id="album-title-heading">相册</h1><div class="album-top-actions"><button id="album-feed-open" class="travel-soft-button" type="button">时间轴</button><button id="album-add" class="travel-primary album-icon-btn" aria-label="写一页"><span data-icon="plus"></span></button></div></header>
     <aside id="album-timeline" class="album-timeline" aria-label="相册年月目录"><div class="album-timeline-main"><label for="album-year" class="album-year-label"><select id="album-year" aria-label="相册年份"></select></label><nav id="album-months" aria-label="按月份跳转"></nav></div><nav id="album-days" class="album-days" aria-label="按日期跳转" hidden></nav></aside>
     <div id="album-stage" class="album-stage"><p id="album-loading" role="status">正在展开…</p><button id="album-page-edit" class="album-page-edit" aria-label="编辑这一页" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.6 14.4 4.5 10.7 12.8 2.4a1.5 1.5 0 0 1 2.1 0l1.6 1.6a1.5 1.5 0 0 1 0 2.1l-8.3 8.3-3.8.9z"/><path d="m11.2 4 3.9 3.9"/></svg></button></div>
     <div id="album-readable" class="album-readable" aria-live="polite"></div>
@@ -78,13 +82,33 @@
     <aside id="album-editor" class="album-editor" aria-label="相册故事编辑" hidden><button id="album-close-editor" class="close-button" aria-label="关闭相册表单" data-icon="close"></button><h2 id="album-editor-title">添加故事</h2><form id="album-form"><label for="album-date">日期<input id="album-date" type="date" value=""></label><label for="album-title">标题<input id="album-title" maxlength="60" placeholder=""></label><div class="album-template-heading"><button type="button" id="album-upload" class="travel-soft-button album-upload-main">添加照片 ＋</button></div><div class="album-photo-header"><span id="album-draft-photo-count">照片 · 0 张</span></div><input type="file" id="album-files" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic" multiple hidden><div id="album-photo-drafts"></div><label for="album-note">正文<textarea id="album-note" maxlength="4000" rows="4" placeholder=""></textarea></label><div class="album-draft-controls"><button type="button" id="album-draft-prev">上一预览页</button><span id="album-draft-pages"></span><button type="button" id="album-draft-next">下一预览页</button></div><p id="album-form-error" role="alert" hidden></p><div class="album-editor-actions"><button type="button" id="album-editor-delete" class="travel-soft-button album-editor-delete" hidden>删除</button><button type="submit" id="album-save" class="travel-primary">保存</button></div></form></aside>
     <div id="album-toast" role="status" aria-live="polite"></div>
     <section id="album-feed" class="album-feed" hidden aria-label="相册时间轴">
-      <header class="album-feed-top"><button id="album-feed-back" class="travel-soft-button album-icon-btn" type="button" aria-label="返回相册"><span data-icon="back"></span></button><h2>时间轴</h2></header>
+      <header class="album-feed-top"><button id="album-feed-back" class="travel-soft-button album-icon-btn" type="button" aria-label="返回相册"><span data-icon="back"></span></button><h2 id="album-feed-title">时间轴</h2><button id="album-feed-add" class="travel-soft-button album-icon-btn" type="button" aria-label="添加小鸟照片" hidden><span data-icon="plus"></span></button></header>
       <div id="album-feed-scroll" class="album-feed-scroll"></div>
     </section>
   </section>
   <dialog id="album-gallery" aria-labelledby="album-gallery-title"><button id="album-gallery-close" class="close-button" aria-label="关闭相册总览" data-icon="close"></button><h2 id="album-gallery-title">页面总览</h2><div id="album-gallery-grid"></div><div class="album-gallery-nav"><button id="album-gallery-prev" class="travel-soft-button">上一组</button><span id="album-gallery-count"></span><button id="album-gallery-next" class="travel-soft-button">下一组</button></div></dialog>
   <dialog id="album-crop" aria-labelledby="album-crop-title"><button id="album-crop-close" class="close-button" aria-label="关闭照片裁切" data-icon="close"></button><h2 id="album-crop-title">调整照片裁切</h2><canvas id="album-crop-canvas" width="840" height="500" tabindex="0" aria-label="照片裁切区域，可拖动或用方向键调整位置"></canvas><label class="album-crop-zoom-label">缩放<input id="album-crop-zoom" type="range" min="1" max="3" step="0.01" value="1" aria-label="照片缩放"></label><div class="album-crop-actions"><button id="album-crop-reset" class="travel-soft-button">重置裁切</button><button id="album-crop-apply" class="travel-primary">应用裁切</button></div></dialog>
   <dialog id="album-lightbox" aria-labelledby="album-lightbox-title"><button id="album-lightbox-close" class="close-button" aria-label="关闭相册照片" data-icon="close"></button><h2 id="album-lightbox-title"></h2><div class="album-lightbox-media"><img id="album-lightbox-image" alt=""></div><div class="travel-lightbox-controls"><button id="album-photo-prev" class="travel-soft-button" aria-label="相册上一张照片">← 上一张</button><span id="album-photo-number"></span><button id="album-photo-next" class="travel-soft-button" aria-label="相册下一张照片">下一张 →</button></div></dialog>
+  <section id="bird-page" hidden aria-label="小鸟的成长">
+    <header class="bird-topbar"><button id="bird-back" class="travel-soft-button album-icon-btn" type="button" aria-label="返回小屋"><span data-icon="back"></span></button><h1>小鸟的成长</h1><button id="bird-add" class="travel-primary album-icon-btn" type="button" aria-label="添加小鸟照片"><span data-icon="plus"></span></button></header>
+    <div class="bird-scroll"><div id="bird-timeline" class="bird-timeline"></div><p id="bird-empty" class="bird-empty">还没有小鸟的照片。点右上角「＋」添加第一张吧。</p></div>
+    <p id="bird-toast" role="status" aria-live="polite"></p>
+  </section>
+  <dialog id="bird-dialog" aria-labelledby="bird-dialog-title">
+    <form id="bird-form">
+      <button type="button" class="close-button" id="bird-dialog-close" aria-label="关闭小鸟照片编辑" data-icon="close"></button>
+      <h2 id="bird-dialog-title">添加小鸟照片</h2>
+      <label class="bird-upload" for="bird-file"><span id="bird-upload-placeholder"><span data-icon="photo"></span><strong>选择照片</strong><small>可多选 · JPG / PNG / WebP / HEIC</small></span><input id="bird-file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic" multiple></label>
+      <div class="bird-previews" id="bird-previews"></div>
+      <p class="bird-photo-summary" id="bird-photo-summary" hidden></p>
+      <p id="bird-date-note" class="bird-date-note" hidden></p>
+      <label for="bird-date">日期<input id="bird-date" type="date" value=""></label>
+      <label for="bird-title">标题<input id="bird-title" maxlength="60" placeholder="比如：第一次洗澡"></label>
+      <label for="bird-note">记录<textarea id="bird-note" maxlength="1000" rows="3" placeholder="写一点这张照片的故事"></textarea></label>
+      <p id="bird-error" role="alert" hidden></p>
+      <div class="bird-form-actions"><button type="button" id="bird-delete" class="bird-delete" hidden>删除</button><button type="button" id="bird-cancel" class="travel-soft-button">取消</button><button type="submit" id="bird-save" class="travel-primary">保存</button></div>
+    </form>
+  </dialog>
   <section id="cinema-page" hidden aria-label="朋友幕布">
     <div id="cinema-scene" role="img" aria-label="坐在小屋沙发上观看投影"></div><div class="cinema-shade"></div>
     <header class="cinema-topbar"><button id="cinema-back" class="cinema-pill cinema-icon-btn" aria-label="返回小屋"><span data-icon="back"></span></button><h1>朋友幕布</h1><div><button id="cinema-edit" class="cinema-pill cinema-green"><span data-icon="photo"></span>放映清单</button></div></header>

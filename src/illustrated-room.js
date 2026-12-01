@@ -108,6 +108,12 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
     const geometry=r>0?new RoundedBoxGeometry(w,h,d,2,Math.min(r,w/3,h/3,d/3)):new THREE.BoxGeometry(w,h,d);
     return add(parent,geometry,material,x,y,z);
   }
+  // Invisible-but-pickable volume for objects with holes or transparent shells.
+  // It writes no color or depth, so it only affects the raycaster.
+  function pickProxy(parent,w,h,d,x=0,y=0,z=0){
+    const m=add(parent,new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:0xffffff,colorWrite:false,depthWrite:false}),x,y,z);
+    m.castShadow=m.receiveShadow=false;m.renderOrder=-1;return m;
+  }
   const cyl=(parent,x,y,z,rt,rb,h,material,sides=28)=>add(parent,new THREE.CylinderGeometry(rt,rb,h,sides),material,x,y,z);
   function sphere(parent,x,y,z,rx,ry,rz,material,ws=22,hs=16){const m=add(parent,new THREE.SphereGeometry(1,ws,hs),material,x,y,z);m.scale.set(rx,ry,rz);return m;}
   const lathe=(parent,profile,material,x=0,y=0,z=0,sides=40)=>add(parent,new THREE.LatheGeometry(profile.map(([r,h])=>new THREE.Vector2(r,h)),sides),material,x,y,z);
@@ -533,6 +539,7 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
     box(gumball,0,.2,.82,.6,.055,.34,chrome,.01);
     box(gumball,0,.23,.98,.6,.06,.03,blueDark,0);
     contact(gumball,0,0,2.8,2.3,.2,.02);
+    pickProxy(gumball,2.05,3.5,2.05,0,1.75,0);
     lid.castShadow=true;
   }
 
@@ -765,6 +772,7 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
     house.add(birdCharacter.group);
   }
   contact(room,3.65,2.6,1.3,1.2,.26);
+  pickProxy(bird,1.18,2.28,.92,0,1.14,-.2);
 
   // ---------- extra props in the reference spirit ----------
   const tallPlant=pottedPlant(room,-3.72,FLOOR,-2.6,{potR:.26,potH:.44,height:1.95,leaves:14,leafLen:.5,leafWid:.3,spread:.72,seed:71,name:'Tall corner plant',tilt:[.55,1.25]});

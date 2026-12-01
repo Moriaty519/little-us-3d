@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const root=new URL('../',import.meta.url),bundle=await fs.readFile(new URL('dist/bundle.js',root),'utf8');
-const testBundle=bundle.replace('const popUp=createPopUp({scene,room','window.__tourRoom={scene,room,camera,controls,bird:birdCharacter.group,house,birdTour};\n  const popUp=createPopUp({scene,room').replace("$('home').onclick=()=>roomView.reset();","window.__tourUI=birdTour;\n  $('home').onclick=()=>roomView.reset();");
+const testBundle=bundle.replace('const popUp=createPopUp({scene,room','window.__tourRoom={scene,room,camera,controls,bird:birdCharacter.group,house,birdTour};\n  const popUp=createPopUp({scene,room').replace("$('reset-view').onclick=()=>roomView.reset();","window.__tourUI=birdTour;\n  $('reset-view').onclick=()=>roomView.reset();");
 assert.notEqual(testBundle,bundle);
 const browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'}),errors=[];
 const url=process.env.BIRD_TOUR_URL||'http://127.0.0.1:4173';
@@ -21,7 +21,7 @@ async function clickBird(page){
 async function snapshot(page){return page.evaluate(()=>{const h=window.__tourRoom;return {parent:h.bird.parent===h.house,position:h.bird.position.toArray(),scale:h.bird.scale.toArray(),controls:h.controls.enabled,camera:h.camera.position.toArray(),target:h.controls.target.toArray()};});}
 try{
  const page=await createPage();assert.equal((await state(page)).state,'cue');
- assert.equal(await page.locator('#bird-tour-cue p').textContent(),'我是lumi，欢迎来到雪海的小屋，让我带你参观一圈吧');
+ assert.equal(await page.locator('#bird-tour-cue p').textContent(),'Hi，欢迎来到雪海小屋，让 Lumi 先带你逛一圈吧！');
  assert.equal(await page.locator('#bird-tour-start').textContent(),'跟随参观');assert.equal(await page.locator('#bird-tour-explore').textContent(),'自由探索');
  await page.locator('#bird-tour-explore').click();assert.equal(await page.locator('#bird-tour-cue').isHidden(),true);assert.equal((await state(page)).state,'hidden');
  await page.evaluate(()=>window.__tourUI.showCue());await page.waitForSelector('#bird-tour-cue:visible');
@@ -30,7 +30,7 @@ try{
  assert.equal(await page.locator('[data-object="vase"]').count(),1);
  await page.locator('#bird-tour-explore').click();
  const housePoint=await page.evaluate(()=>{const h=window.__tourRoom;const p=h.house.localToWorld(new h.bird.position.constructor(.26,.55,.43)).project(h.camera);return {x:(p.x+1)*innerWidth/2,y:(1-p.y)*innerHeight/2};});
- await page.mouse.click(housePoint.x,housePoint.y);await page.waitForTimeout(150);assert.equal(await page.locator('#object-panel').isHidden(),true);assert.equal((await state(page)).state,'hidden');
+ await page.mouse.click(housePoint.x,housePoint.y);await page.waitForSelector('#album-page:visible',{timeout:4000});assert.equal(await page.locator('#album-title-heading').textContent(),'小鸟的成长');assert.equal((await state(page)).state,'hidden');await page.locator('#album-feed-back').click();await page.waitForSelector('#app:visible');
  await page.locator('[data-object="vase"]').click();await page.waitForSelector('#object-panel:visible');assert.equal(await page.locator('#object-title').textContent(),'花瓶');await page.locator('#close-object').click();await page.evaluate(()=>window.__tourUI.showCue());await page.waitForSelector('#bird-tour-cue:visible');
  const before=await snapshot(page);await clickBird(page);await waitStop(page,0);assert.equal((await state(page)).id,'bird');assert.equal((await snapshot(page)).controls,false);
  assert.equal(await page.locator('#bird-tour-prev').isDisabled(),true);assert.equal(await page.locator('#bird-tour-mark').count(),0);assert.equal(await page.locator('#bird-tour-link').count(),0);assert.equal(await page.locator('#bird-tour-enter').count(),0);assert.equal(await page.locator('#bird-tour-panel #bird-tour-skip').count(),0);
@@ -44,8 +44,8 @@ try{
   assert.ok(boxes.panel.right<=1440&&boxes.panel.left>=0);
   const a=boxes.panel,b=boxes.target;assert.ok(a.left>=b.right||a.right<=b.left||a.top>=b.bottom||a.bottom<=b.top,'bubble obscures current furniture');
  }
- assert.deepEqual(ids,['bird','photos','guitar','map','screen']);await page.locator('#bird-tour-next').click();await page.waitForSelector('#bird-tour-panel[data-state="done"]');assert.equal(await page.locator('#bird-tour-next').textContent(),'完成');
- assert.equal((await snapshot(page)).parent,true);await page.locator('#bird-tour-prev').click();await waitStop(page,4);assert.equal(await page.locator('#bird-tour-next').textContent(),'下一步');await page.locator('#bird-tour-next').click();await page.waitForSelector('#bird-tour-panel[data-state="done"]');assert.equal(await page.locator('#bird-tour-next').textContent(),'完成');await page.locator('#bird-tour-next').click();
+ assert.deepEqual(ids,['bird','photos','studio','screen','map']);await page.locator('#bird-tour-next').click();await page.waitForSelector('#bird-tour-panel[data-state="done"]');assert.equal(await page.locator('#bird-tour-next').textContent(),'完成');
+ assert.equal((await snapshot(page)).parent,true);await page.locator('#bird-tour-prev').click();await waitStop(page,4);assert.equal(await page.locator('#bird-tour-next').textContent(),'回到小木屋');await page.locator('#bird-tour-next').click();await page.waitForSelector('#bird-tour-panel[data-state="done"]');assert.equal(await page.locator('#bird-tour-next').textContent(),'完成');await page.locator('#bird-tour-next').click();
  const returned=await snapshot(page);assert.equal(returned.parent,true);assert.deepEqual(returned.position,[0,.251,.646]);assert.deepEqual(returned.scale,[.16,.16,.16]);assert.equal(returned.controls,true);assert.deepEqual(returned.camera,before.camera);assert.deepEqual(returned.target,before.target);
  assert.equal((await state(page)).state,'hidden');
  // Cancel in flight, then ensure its late callback cannot resurrect the panel.
@@ -53,9 +53,9 @@ try{
  await clickBird(page);await waitStop(page,0);await page.locator('#opening-replay').click();await page.waitForSelector('#opening-page:visible');assert.equal((await snapshot(page)).parent,true);await page.keyboard.press('Escape');await page.waitForSelector('#bird-tour-cue:visible');
  // Faster route verification uses the same UI, with the OS reduced-motion preference.
  await page.emulateMedia({reducedMotion:'reduce'});
- for(const [index,hash,pageId,back] of [[1,'#album','album-page','album-back'],[2,'#ktv','ktv-page','ktv-back'],[3,'#map','travel-page','travel-back'],[4,'#cinema','cinema-page','cinema-back']]){
+ for(const [index,hash,pageId,back] of [[1,'#album','album-page','album-back'],[2,'#studio','studio-page','studio-back'],[3,'#cinema','cinema-page','cinema-back'],[4,'#map','travel-page','travel-back']]){
   await clickBird(page);await waitStop(page,0);for(let i=1;i<=index;i++){await page.locator('#bird-tour-next').click();await waitStop(page,i);}
-  await page.locator(`[data-object="${['bird','photos','guitar','map','screen'][index]}"]`).click();await page.waitForSelector(`#${pageId}:visible`);assert.equal(await page.evaluate(()=>location.hash),hash);assert.equal((await state(page)).state,'hidden');
+  await page.locator(`[data-object="${['bird','photos','studio','screen','map'][index]}"]`).click();await page.waitForSelector(`#${pageId}:visible`);assert.equal(await page.evaluate(()=>location.hash),hash);assert.equal((await state(page)).state,'hidden');
   await page.locator(`#${back}`).click();await page.waitForSelector('#app:visible');assert.equal((await snapshot(page)).parent,true);
  }
  const phone=await createPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await phone.emulateMedia({reducedMotion:'reduce'});const cueBox=await phone.locator('#bird-tour-cue').boundingBox();assert.ok(cueBox.x>=0&&cueBox.x+cueBox.width<=390&&cueBox.y>=0&&cueBox.y+cueBox.height<=844);await phone.locator('#bird-tour-start').click();await waitStop(phone,0);
