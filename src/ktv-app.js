@@ -75,7 +75,7 @@ export function createKtvApp({onOpen,onClose,onExport,onImport}){
     let src;
     if(isHomeMode()){
       el('upload-status').textContent='正在上传到小屋电脑…';
-      src=await homeUploadFile(file,'videos');
+      src=await homeUploadFile(file,'videos','KTV');
     }else{
       src=await new Promise((resolve,reject)=>{
         const reader=new FileReader();

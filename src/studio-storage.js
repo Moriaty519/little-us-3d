@@ -13,6 +13,9 @@ function validItem(item){
   const video={name,type,src:item.src};
   if(title)video.title=title;
   if(typeof item.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(item.date))video.date=item.date;
+  if(typeof item.createdAt==='string'&&Number.isFinite(Date.parse(item.createdAt)))video.createdAt=item.createdAt;
+  const place=typeof item.place==='string'?item.place.trim().slice(0,60):'';
+  if(place)video.place=place;
   if(typeof item.poster==='string'&&isMediaRef(item.poster,'image'))video.poster=item.poster;
   if(Number.isFinite(item.size)&&item.size>0)video.size=item.size;
   if(Number.isFinite(item.duration)&&item.duration>0)video.duration=item.duration;

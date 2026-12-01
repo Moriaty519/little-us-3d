@@ -7,7 +7,7 @@
   <meta name="description" content="一间装着音乐、电影和我们的小小 3D 回忆屋。">
   <title>雪海小屋</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%235f86ad'/%3E%3Cpath d='M10 20L20 10l10 10v12H10z' fill='none' stroke='%23fff9ed' stroke-width='2.5'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=17991f91a672">
+  <link rel="stylesheet" href="./style.css?v=c1be43e8e5e7">
 </head>
 <body>
   <section id="opening-page" class="opening-page" role="dialog" aria-modal="true" aria-label="给我们的一封信">
@@ -43,6 +43,7 @@
   <section id="travel-page" hidden aria-label="我们的足迹地图">
     <header class="travel-topbar"><button id="travel-back" class="travel-soft-button album-icon-btn" aria-label="返回小屋"><span data-icon="back"></span></button><h1>足迹</h1><div class="travel-top-actions"><button id="travel-add" class="travel-primary"><span data-icon="plus"></span>添加足迹</button></div></header>
     <div id="travel-map-stage" class="travel-map-stage"><p id="travel-map-loading">加载中…</p></div>
+    <div id="travel-walk" class="travel-walk"><span>我们一起走过了</span><b id="travel-walk-count">0</b><span>个城市</span></div>
     <button id="travel-focus-back" class="travel-focus-back album-icon-btn" aria-label="返回地图" hidden><span data-icon="back"></span></button>
     <div id="travel-drawer-overlay" class="travel-drawer-overlay" hidden></div>
     <aside class="travel-sidebar" id="travel-sidebar" aria-label="城市与足迹记录" aria-hidden="true" inert>
@@ -99,6 +100,7 @@
         <button type="button" id="studio-upload" class="studio-upload" aria-label="上传视频"><img id="studio-draft-cover" alt="" hidden><span id="studio-upload-hint"><span data-icon="plus"></span><span id="studio-upload-label">上传视频</span></span></button>
         <label class="studio-field">名称<input id="studio-title" maxlength="40" placeholder="给这段视频起个名字"></label>
         <label class="studio-field">时间<input id="studio-date" type="date" aria-label="时间"></label>
+        <label class="studio-field">地点<input id="studio-place" maxlength="60" placeholder="例如：青岛 · 栈桥"></label>
         <p id="studio-editor-error" role="alert" hidden></p>
         <div class="studio-editor-actions"><button type="button" id="studio-draft-delete" class="travel-soft-button" hidden>删除</button><button type="submit" id="studio-draft-save" class="travel-primary">保存</button></div>
       </form>
@@ -109,13 +111,13 @@
     <div id="studio-player" class="studio-player" hidden>
       <button id="studio-player-close" class="close-button" aria-label="关闭视频" data-icon="close"></button>
       <video id="studio-video" controls playsinline></video>
-      <div class="studio-player-bar"><button id="studio-prev" type="button">← 上一条</button><span id="studio-player-name"></span><button id="studio-next" type="button">下一条 →</button><button id="studio-player-edit" type="button">编辑</button><button id="studio-delete" type="button">删除</button></div>
+      <div class="studio-player-bar"><div class="studio-player-info"><strong id="studio-player-title"></strong><span id="studio-player-meta"></span></div><div class="studio-player-actions"><button id="studio-prev" type="button">← 上一条</button><button id="studio-next" type="button">下一条 →</button><button id="studio-player-edit" type="button">编辑</button><button id="studio-delete" type="button">删除</button></div></div>
     </div>
     <div id="studio-toast" role="status" aria-live="polite"></div>
   </section>
   <dialog id="cinema-lightbox" aria-labelledby="cinema-lightbox-title"><button id="cinema-lightbox-close" class="close-button" aria-label="关闭全屏照片" data-icon="close"></button><h2 id="cinema-lightbox-title">放映照片</h2><img id="cinema-lightbox-image" alt=""><div class="cinema-lightbox-nav"><button id="cinema-lightbox-prev" class="travel-soft-button" type="button" aria-label="上一张">← 上一张</button><span id="cinema-lightbox-index"></span><button id="cinema-lightbox-next" class="travel-soft-button" type="button" aria-label="下一张">下一张 →</button></div></dialog>
   <dialog id="cinema-editor" aria-labelledby="cinema-editor-title"><header><h2 id="cinema-editor-title">放映清单</h2><button id="cinema-editor-close" class="close-button" aria-label="关闭放映清单" data-icon="close"></button></header><form id="cinema-form"><section class="cinema-editor-section" aria-label="照片"><button type="button" class="cinema-upload" id="cinema-upload"><span data-icon="plus"></span>添加照片</button><input id="cinema-files" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><div class="cinema-drafts-rail"><div id="cinema-photo-drafts" role="list" aria-label="照片顺序"></div><div class="cinema-drafts-bar" aria-hidden="true"><div class="cinema-drafts-thumb"></div></div></div><p class="cinema-file-limit"><span id="cinema-photo-count">已上传 0 张</span></p><div class="cinema-photo-tools"><button type="button" id="cinema-samples" class="cinema-tool-btn">恢复占位图</button><button type="button" id="cinema-reverse" class="cinema-tool-btn">倒序排列</button><button type="button" id="cinema-clear-photos" class="cinema-tool-btn cinema-tool-danger">清除全部</button></div></section><section class="cinema-editor-section" aria-label="音乐"><label class="cinema-music-label" for="cinema-music-upload">音乐</label><div class="cinema-music"><span data-icon="music"></span><span id="cinema-music-name">未添加</span><button type="button" id="cinema-music-upload" class="cinema-tool-btn">添加</button><button type="button" id="cinema-music-remove" class="close-button" aria-label="移除影院音乐" data-icon="close" hidden></button></div><input id="cinema-music-file" type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/ogg,.mp3,.m4a,.wav,.ogg" hidden></section><p id="cinema-form-error" role="alert" hidden></p><div class="cinema-editor-actions"><button type="submit" id="cinema-save" class="travel-primary">保存</button></div></form></dialog>
   <dialog id="action-confirm" aria-labelledby="action-confirm-title"><h2 id="action-confirm-title"></h2><p id="action-confirm-note"></p><form method="dialog"><button id="action-confirm-cancel" value="cancel" class="travel-soft-button" autofocus>取消</button><button id="action-confirm-accept" value="accept" class="travel-primary">确认</button></form></dialog>
-  <script src="./bundle.js?v=454cce17ace2"></script>
+  <script src="./bundle.js?v=986e71265902"></script>
 </body>
 </html>

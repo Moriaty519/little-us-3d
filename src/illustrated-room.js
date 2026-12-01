@@ -373,7 +373,7 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
   // Left edge stops short of the sofa front so the sofa never sits on it.
   const rug=box(room,-.5375,FLOOR+.012,.35,4.525,.024,3.55,[rugEdge,rugEdge,TM(rugTexture),rugEdge,rugEdge,rugEdge],0);rug.castShadow=false;rug.name='Cream lattice rug';
 
-  const table=group(room,.4,FLOOR+.024,.75,{name:'Coffee table'});
+  const table=group(room,.62,FLOOR+.024,.75,{name:'Coffee table'});
   let tableBulb=null;
   {
     const top=wood(C.greige,{vertical:true,seed:17}),legs=M('#ebe5d9');
@@ -423,10 +423,10 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
     const handle=add(mug,new THREE.TorusGeometry(.04,.012,8,20,Math.PI),mugGlaze,.068,.078,0);handle.rotation.z=-Math.PI/2;
     tableBulb=linenLamp(table,.36,.785,.68,{name:'Linen table lamp'});
   }
-  contact(room,.4,.75,1.6,2.4,.24,FLOOR+.03);
+  contact(room,.62,.75,1.6,2.4,.24,FLOOR+.03);
 
   // Same machine as the gumball page, now standing straight next to the projector crate.
-  const gumball=group(room,-.92,FLOOR,.4,{id:'gumball',name:'Gumball machine',ry:0});
+  const gumball=group(room,-.62,FLOOR,.4,{id:'gumball',name:'Gumball machine',ry:0});
   gumball.scale.setScalar(.21);
   {
     const blue=M('#6f8fb0',{roughness:.46}),blueDark=M('#547494',{roughness:.42}),cream=M('#f5ead6',{roughness:.62});
@@ -520,7 +520,7 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
       ctx.fillStyle='#4b3a2c';ctx.font=`600 ${H*.075}px "Songti SC",serif`;ctx.textAlign='center';ctx.fillText('雪海小屋 · 今晚放映',W/2,H*.18);
     }
   }
-  const console=group(room,PROJECTION_X,FLOOR,-2.65,{id:'screen',name:'Oak media console'});
+  const console=group(room,PROJECTION_X,FLOOR,-2.65,{name:'Oak media console'});
   {
     for(const x of [-1.1,1.1])for(const z of [-.28,.28])cyl(console,x,.07,z,.04,.03,.14,walnut,10);
     box(console,0,.5,0,2.5,.72,.74,oak,.012);

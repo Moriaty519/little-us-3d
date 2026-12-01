@@ -25,10 +25,8 @@ export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onIm
     const type=(file.type||VIDEO_EXT[ext]||'').split(';')[0].trim();
     if(!type.startsWith('video/'))return compressPhoto(file);
     await detectHomeMode();
-    if(!isHomeMode()&&file.size>11*1024*1024)throw new Error('这段视频超过 11 MB，浏览器里请选短一些的。');
-    if(isHomeMode()&&file.size>80*1024*1024)throw new Error('这段视频超过 80 MB，请选短一些的。');
     let src;
-    if(isHomeMode())src=await homeUploadFile(file,'videos');
+    if(isHomeMode())src=await homeUploadFile(file,'videos','足迹');
     else src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('无法读取这个视频。'));reader.readAsDataURL(file);});
     if(!isMediaRef(src,'video'))throw new Error('视频太大，无法保存。请换一段更短的 MP4 或 WebM。');
     return src;
@@ -227,7 +225,11 @@ export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onIm
   window.addEventListener('resize',()=>{if(boardLayer&&!boardLayer.hidden&&boardLayer._board)layoutPhotoBoard(boardLayer._board,boardLayer._items?.length||0);});
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&boardLayer&&!boardLayer.hidden)closePhotoBoard();});
 
-  function update(refreshMap=true){if(refreshMap)view?.setRecords(records);}
+  function updateWalk(){
+    const count=new Set(records.map(r=>r.cityId).filter(id=>CITY_BY_ID.has(id))).size;
+    const node=el('travel-walk-count');if(node)node.textContent=String(count);
+  }
+  function update(refreshMap=true){if(refreshMap)view?.setRecords(records);updateWalk();}
   function resetForm(){generation++;processing=false;dirty=false;draftPhotos=[];editingId=null;chosenCity=null;cityEditId=null;
     el('journey-photos').value='';el('journey-city-options').hidden=true;el('journey-city').setAttribute('aria-expanded','false');
     el('journey-city').disabled=false;el('travel-form-view').classList.remove('city-photo-edit');el('journey-delete').hidden=true;view?.setPreview(null);}
@@ -415,6 +417,22 @@ export function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onIm
   if(el('travel-backup'))el('travel-backup').onclick=onExport;if(el('travel-import'))el('travel-import').onclick=onImport;
   el('travel-zoom-in').onclick=()=>view?.zoom(1.15);el('travel-zoom-out').onclick=()=>view?.zoom(1/1.15);el('travel-reset').onclick=()=>view?.reset();
   el('travel-lightbox-close').onclick=()=>el('travel-lightbox').close();el('travel-lightbox').addEventListener('close',stopLightboxVideo);el('travel-photo-prev').onclick=()=>nextPhoto(-1);el('travel-photo-next').onclick=()=>nextPhoto(1);
+  const travelViewer=el('travel-lightbox');
+  if(travelViewer){
+    let swipe=null;
+    travelViewer.addEventListener('pointerdown',event=>{
+      if(event.target.closest('button,video'))return;
+      if(event.pointerType==='mouse'&&event.button!==0)return;
+      swipe={id:event.pointerId,x:event.clientX,y:event.clientY};
+    });
+    travelViewer.addEventListener('pointerup',event=>{
+      if(!swipe||swipe.id!==event.pointerId)return;
+      const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;
+      swipe=null;
+      if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))nextPhoto(dx<0?1:-1);
+    });
+    travelViewer.addEventListener('pointercancel',()=>{swipe=null;});
+  }
   document.addEventListener('keydown',event=>{
     if(el('travel-lightbox').open){if(event.key==='ArrowLeft')nextPhoto(-1);if(event.key==='ArrowRight')nextPhoto(1);return;}
     if(view?.isFocused()){if(event.key==='Escape'){event.preventDefault();view.exitDiorama();}return;}

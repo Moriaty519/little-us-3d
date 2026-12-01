@@ -10,10 +10,12 @@
   <style>:root{font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#534e40;background:#ebe3d3;--green:#67988c;--paper:#fdf6e1;--muted:#9c917c;--line:#e6decb}*{box-sizing:border-box}body{margin:0;overflow:hidden}button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}button:hover{filter:brightness(.97)}button:active{transform:scale(.97)}button:focus-visible{outline:2px solid #5a8479;outline-offset:4px}[hidden]{display:none!important}svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}#app,#scene{position:fixed;inset:0}#scene{background:radial-gradient(ellipse at 50% 42%,#f4ead7,#eadfc9)}#scene canvas{display:block;width:100%;height:100%;touch-action:none}.topbar{position:absolute;top:30px;left:36px;right:36px;display:flex;align-items:center;justify-content:space-between;gap:20px;z-index:5}.brand{display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font-size:27px;font-weight:700;letter-spacing:-1.2px;line-height:1.05}.brand-dot{color:var(--green)}.brand small{display:block;font-size:9px;letter-spacing:3px;color:#988e7a;font-weight:400;margin-top:9px}.brand-icon{display:grid;place-items:center;width:43px;height:43px;background:#fcf4ddbb;border:1px solid #fcf5de;border-radius:14px;color:#9b8a68;box-shadow:0 4px 20px #806b3110}.brand-icon svg{width:23px;height:23px}.room-pill{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;padding:12px 22px;background:#fcf4dc9c;border:1px solid #fcf6df;border-radius:30px;font-size:11px;letter-spacing:1px;color:#659388}.status-dot{width:6px;height:6px;border-radius:50%;background:#6a998d;box-shadow:0 0 0 3px #67988c13}.top-actions{display:flex;align-items:center;gap:11px}.memory-button,.primary-button{display:flex;align-items:center;justify-content:center;gap:9px;padding:12px 18px;border-radius:24px;font-size:11px;letter-spacing:.6px;white-space:nowrap}.memory-button{border:1px solid #fcf5dd;background:#fcf3dec9;box-shadow:0 4px 20px #806b3110}.memory-button b{border-radius:5px;padding:2px 6px;background:#e7e1d0;color:#8b8067;font-weight:500;font-size:10px;min-width:21px}.memory-button svg,.primary-button svg{width:17px;height:17px}.primary-button{background:var(--green);color:#fcf5dd;border:1px solid #5d887d;box-shadow:inset 0 1px #ffffff22,0 3px 8px #6d564612}.room-caption{position:absolute;top:100px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:15px;pointer-events:none;white-space:nowrap}.room-caption p{font-size:10px;letter-spacing:2px;color:#a4987f}.room-caption>span{height:1px;width:24px;background:#b7a88a50}.intro{position:absolute;left:36px;bottom:118px;pointer-events:none}.eyebrow{font-size:8px;letter-spacing:2.1px;color:#6ea597}.intro h1{font-size:23px;font-weight:500;letter-spacing:1px;margin:12px 0;color:#6d6753}.intro>p:last-child{font-size:10px;color:#a69980;letter-spacing:.5px;line-height:1.8}.object-shortcuts{position:absolute;right:36px;bottom:125px;display:flex;flex-direction:column;gap:7px;z-index:4}.object-shortcuts button{display:flex;align-items:center;gap:9px;background:#fcf5da70;border:1px solid #fcf3db78;border-radius:18px;padding:9px 14px;color:#96896d;font-size:10px;text-align:left;backdrop-filter:blur(10px);transition:background .2s}.object-shortcuts button:hover{background:#fcf6df}.object-shortcuts svg{width:15px;height:15px}.bottom-bar{position:absolute;bottom:28px;left:36px;right:36px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}.help{font-size:10px;color:#a7997d;display:flex;align-items:center;gap:9px;letter-spacing:.3px}.help svg{width:15px;height:15px}.view-controls{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:5px 9px;border-radius:14px;background:#fcf3dad9;border:1px solid #fcf6df;pointer-events:auto;box-shadow:0 6px 24px #806b3110}.view-controls button{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;border:0;background:none;color:#97866a}.view-controls button:hover{background:#eae2d1}.view-controls svg{width:17px;height:17px}.bottom-note{font-size:10px;font-style:italic;letter-spacing:.6px;color:#b0a084}#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#ebe3d3;z-index:4;transition:opacity .5s}#loading>span{color:var(--green)}#loading svg{width:42px;height:42px}#loading p{font-size:11px;color:#a4967b;letter-spacing:2px}#loading.error p{max-width:340px;text-align:center;line-height:1.9;letter-spacing:0}.object-panel{position:absolute;right:36px;top:125px;width:294px;max-height:calc(100dvh - 230px);overflow:auto;background:#fdf6e1ed;border:1px solid #fdf7e2;border-radius:20px;box-shadow:0 14px 50px #6c593617;padding:22px;backdrop-filter:blur(18px);z-index:6;animation:slide .2s ease-out}.panel-top{display:flex;align-items:center;justify-content:space-between}.panel-top .eyebrow{font-size:7px;letter-spacing:1.5px}.close-button{border:0;background:none;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;color:#a4967b}.close-button:hover{background:#ebe4d3}.close-button svg{width:17px;height:17px}.object-symbol,.drawer-icon,.modal-flower{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#dbe4e2;color:#67988c;margin:13px 0}.object-panel h2{font-weight:500;font-size:21px;letter-spacing:.5px;margin:10px 0}.object-panel>p{font-size:11px;line-height:1.9;color:#9b8d75;margin:0 0 17px}.object-panel>.primary-button{width:100%;border-radius:11px;font-size:10px;margin-top:16px}.object-empty{background:#efebdd;border:1px dashed #ded8c5;border-radius:11px;padding:16px;font-size:10px;color:#aa9c83;line-height:1.8}.mini-card{padding:12px 0;border-top:1px solid #e6e0d1}.mini-card img{width:100%;max-height:130px;object-fit:cover;border-radius:9px;margin-bottom:9px}.mini-card h3{font-size:12px;font-weight:500;margin:0 0 6px;overflow-wrap:anywhere}.mini-card p{font-size:10px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;color:#968970}.mini-card time{font-size:9px;color:#b0a085}.overlay{position:absolute;inset:0;background:#413a2733;backdrop-filter:blur(3px);z-index:10}.memory-drawer{position:absolute;inset:0 0 0 auto;width:410px;padding:32px;background:#f5efe0;z-index:11;overflow:auto;box-shadow:-15px 0 60px #5d4b371a;animation:slide .25s ease-out}.drawer-header{position:relative}.drawer-header .close-button{position:absolute;right:0;top:0}.drawer-icon{margin-top:0;border:1px solid #e0dfcc}.drawer-header .eyebrow{margin:24px 0 10px}.drawer-header h2{font-size:27px;font-weight:500;letter-spacing:1px;margin:0 0 9px}.drawer-header>p:last-child{font-size:11px;color:#a3927b;margin-bottom:27px}.empty-memories{padding:34px 17px;text-align:center;background:#ece9db;border:1px dashed #ded9c7;border-radius:14px;color:#a3957a;font-size:11px;line-height:2}.empty-memories svg{margin:0 auto 15px;color:#6fa597;width:27px;height:27px}.memory-card{position:relative;background:#fdf7e2;border:1px solid #e7e0cf;border-radius:14px;padding:17px;margin-bottom:13px;overflow:hidden}.memory-card>img{width:calc(100% + 34px);max-height:230px;object-fit:cover;display:block;margin:-17px -17px 17px}.card-meta{display:flex;justify-content:space-between;align-items:center;font-size:9px;color:#aaa087;gap:7px}.card-meta span{display:flex;gap:5px;align-items:center}.card-meta svg{width:12px;height:12px}.memory-card h3{font-size:14px;font-weight:500;margin:12px 0 8px;line-height:1.6;overflow-wrap:anywhere}.memory-card p{font-size:11px;line-height:1.9;white-space:pre-wrap;color:#978b77;overflow-wrap:anywhere}.card-actions{display:flex;gap:6px;justify-content:flex-end}.card-actions button{font-size:9px;border:0;background:#ede9da;color:#9f9277;border-radius:6px;padding:6px 10px}.drawer-add{width:100%;margin-top:22px}.backup-actions{display:flex;gap:12px;justify-content:center;margin-top:22px}.backup-actions button{display:flex;align-items:center;gap:6px;border:0;background:none;font-size:10px;color:#968a71}.backup-actions svg{width:14px;height:14px}.storage-note{font-size:9px;text-align:center;line-height:1.8;color:#ada188;margin:18px 10px}dialog{width:min(470px,calc(100vw - 30px));border:1px solid #fdf8e1;border-radius:23px;background:#f5efe0;padding:30px;color:#534e40;max-height:91dvh;overflow:auto;box-shadow:0 22px 90px #3f322b35}dialog::backdrop{background:#413a274d;backdrop-filter:blur(5px)}.modal-close{position:absolute;right:15px;top:15px}.modal-flower{margin:0 0 20px}dialog h2{font-size:23px;font-weight:500;letter-spacing:-.5px;margin:10px 0}.modal-intro{font-size:11px;color:#aa9a80;margin-bottom:24px}form label{display:block;font-size:11px;color:#94876d;margin:15px 0}input,textarea,select{display:block;width:100%;border:1px solid #e3dac7;background:#fdf7e2;padding:11px 12px;margin-top:8px;font-size:16px;border-radius:9px;outline:none}input:focus,textarea:focus,select:focus{border-color:#6b9a8e;box-shadow:0 0 0 3px #67988c12}input::placeholder,textarea::placeholder{color:#b7ad98;font-size:11px}.form-row{display:flex;gap:12px}.form-row label{flex:1;min-width:0;margin:0}textarea{resize:vertical;min-height:75px}.photo-upload{position:relative;border:1px dashed #d8cfb8;border-radius:12px;display:grid;place-items:center;min-height:112px;text-align:center;background:#efeade;cursor:pointer;overflow:hidden}.photo-upload input{position:absolute;width:1px;height:1px;opacity:0}.photo-upload:focus-within{outline:2px solid #67988c;outline-offset:2px}#upload-placeholder>span{display:flex;justify-content:center;color:#70a698}#upload-placeholder strong{display:block;font-weight:400;font-size:11px;margin:10px 0 7px}#upload-placeholder small{font-size:9px;color:#b2a68e}#photo-preview{width:100%;max-height:180px;object-fit:cover}#remove-photo{position:absolute;right:9px;bottom:9px;background:#fcf2dcee;border:1px solid #fcf1db;border-radius:7px;padding:6px 9px;font-size:9px}.photo-note{font-size:9px;color:#ada084;line-height:1.7;margin:-4px 0 20px}.save-memory{width:100%;justify-content:space-between;border-radius:10px;padding:13px 17px}#form-error{font-size:11px;line-height:1.8;color:#ad6650}#toast{position:absolute;bottom:97px;left:50%;transform:translate(-50%,10px);border:1px solid #fdf8e1;background:#fcf4dff5;border-radius:20px;padding:11px 21px;font-size:11px;color:#877a62;box-shadow:0 6px 28px #79643818;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30;max-width:90vw;white-space:nowrap}#toast.show{opacity:1;transform:translate(-50%,0)}@keyframes slide{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}@media(min-width:1500px){.topbar{left:44px;right:44px;top:35px}.intro{left:44px;bottom:130px}.bottom-bar{left:44px;right:44px;bottom:33px}.object-shortcuts{right:44px;bottom:130px}}@media(max-width:1050px){.intro h1{font-size:19px}.intro{left:24px;bottom:112px}.intro>p:last-child{max-width:185px}.bottom-note{display:none}.help{font-size:9px}.topbar{left:24px;right:24px}.object-shortcuts{right:24px}.bottom-bar{left:24px;right:24px}.object-panel{right:24px;width:275px}.room-pill{font-size:10px;padding:11px 17px}}@media(max-width:700px){.topbar{left:19px;right:19px;top:22px;align-items:flex-start;gap:10px}.brand{font-size:24px;gap:9px}.brand small{font-size:8px;letter-spacing:2px}.brand-icon{width:38px;height:38px;border-radius:12px}.top-actions{gap:7px}.memory-button,.primary-button{padding:10px 11px;font-size:10px;height:37px}.memory-button .action-label{display:none}.memory-button b{font-size:9px}.room-pill{top:61px;padding:10px 18px;white-space:nowrap}.room-caption{top:121px}.room-caption p{font-size:9px;letter-spacing:1px}.intro{left:20px;bottom:157px}.intro .eyebrow{font-size:7px;letter-spacing:1.2px}.intro h1{font-size:18px;margin:8px 0}.intro>p:last-child{font-size:9px;max-width:100%;margin-bottom:0}.object-shortcuts{bottom:105px;right:20px;left:20px;flex-direction:row;justify-content:center;gap:5px}.object-shortcuts button{padding:8px 9px;font-size:9px;gap:5px;border-color:#fcf3db;background:#fcf3dab3}.object-shortcuts svg{width:12px;height:12px}.bottom-bar{left:20px;right:20px;bottom:39px;height:40px}.help{position:absolute;bottom:-27px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:8px;margin:0}.help svg{width:12px;height:12px}.object-panel{top:auto;bottom:98px;left:15px;right:15px;width:auto;max-height:48dvh;padding:17px 20px}.object-panel h2{font-size:18px}.object-symbol{display:none}.object-panel>p{font-size:10px;margin:8px 0 12px}.object-panel>.primary-button{height:38px}.mini-card img{max-height:100px}.memory-drawer{width:min(410px,100%);padding:27px 24px}dialog{padding:26px}dialog h2{font-size:21px}#toast{bottom:154px;white-space:normal;text-align:center}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* Travel page follows the approved warm miniature map design. */
-#travel-page{position:fixed;inset:0;background:radial-gradient(ellipse at 48% 38%,#f0e8d8,#e8e2d0);color:#5a4639;overflow:hidden;--travel-muted:#719e93;--travel-green:#6c9b8f;--travel-paper:#f7f0dc}.travel-topbar{position:absolute;top:26px;left:32px;right:32px;display:flex;align-items:center;justify-content:space-between;padding-bottom:22px;gap:20px;z-index:5}.travel-brand,.travel-top-actions{display:flex;align-items:center;gap:15px}.travel-brand strong{font-size:26px;font-weight:650;letter-spacing:-1px;white-space:nowrap}.travel-brand strong span{color:#6c9b8f}.travel-brand small{display:block;font-size:10px;color:var(--travel-muted);margin-top:4px}.travel-page-name{position:absolute;left:50%;transform:translateX(-50%);font-size:15px;white-space:nowrap}.travel-soft-button,.travel-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 17px;border-radius:20px;border:1px solid #fcf5de;background:#f7f0dc;color:#604b3d;font-size:13px;white-space:nowrap}.travel-primary{background:var(--travel-green);border-color:#6c9b8f;color:#fcf7dd}.travel-soft-button svg,.travel-primary svg{width:17px;height:17px}.travel-intro{position:absolute;left:38px;right:405px;top:122px;z-index:2;pointer-events:none}.travel-intro h1{font-size:27px;font-weight:450;letter-spacing:.2px;margin:0 0 12px}.travel-intro>p{font-size:13px;color:var(--travel-muted);margin:0;line-height:1.7}.travel-stats{display:inline-flex;gap:20px;background:#f6efd9;padding:10px 17px;border-radius:15px;margin-top:18px;font-size:13px}.travel-stats b{font-weight:500}.travel-map-stage{position:absolute;inset:0;--travel-fit-inset:438px;border:0;overflow:visible;z-index:0}.travel-map-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}.travel-map-stage>p{position:absolute;inset:45% 0 auto;text-align:center;font-size:13px;color:#6e9b90;padding:15px}.travel-labels{position:absolute;inset:0;pointer-events:none;overflow:visible}.travel-city-label{position:absolute;transform:translate(-50%,-100%);background:#fcf2d8eb;border:1px solid #e6dcc0;box-shadow:0 3px 10px #705b2710;padding:5px 10px;border-radius:11px;color:#634d3f;font-size:11px;white-space:nowrap;pointer-events:auto}.travel-city-label.selected{border-color:#c5a666;background:#fbefcd;z-index:2}.travel-sidebar{position:absolute;right:30px;top:126px;bottom:89px;width:392px;overflow:auto;overscroll-behavior:contain;background:#f7f0dced;border:1px solid #fcf5de;border-radius:23px;padding:25px;box-shadow:0 16px 55px #5d523419;z-index:4;scrollbar-width:thin;scrollbar-color:#bcd3ce transparent}.travel-sidebar h2{font-size:23px;font-weight:500;margin:0 0 10px;letter-spacing:.3px}.travel-muted{font-size:12px;color:var(--travel-muted);line-height:1.7;margin:0 0 20px}.travel-search{display:flex;align-items:center;gap:9px;background:#ece8d6;border-radius:12px;padding:0 12px;margin:24px 0 20px}.travel-search span{color:#6fa698}.travel-search svg{width:17px;height:17px}.travel-search input{border:0;background:none;padding:13px 0;margin:0;font-size:16px;min-width:0;box-shadow:none}.travel-search input::placeholder{font-size:12px;color:#78ab9f}.travel-city-card{display:flex;align-items:center;gap:13px;width:100%;border:1px solid #fcf5de;background:#fcf5de;border-radius:15px;margin:0 0 12px;padding:16px;text-align:left}.travel-city-card .city-light{width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:#8fb9af;display:grid;place-items:center}.city-light:after{content:"";width:9px;height:9px;background:#f6e7ac;border-radius:50%}.travel-city-card strong{display:block;font-size:18px;font-weight:500;margin-bottom:6px}.travel-city-card small{display:block;font-size:11px;color:#75a99c}.travel-city-card .chevron{margin-left:auto;color:#73a89b;font-size:21px}.travel-local-note{font-size:10px;line-height:1.8;color:#75a99c;margin:24px 0 0}.travel-empty{padding:25px 17px;text-align:center;border-radius:15px;border:1px dashed #bcd3ce;background:#eeeada;color:#6ea597;font-size:12px;line-height:1.9}.travel-empty .travel-primary{margin-top:14px;width:100%;font-size:12px}.travel-panel-close{position:absolute;right:16px;top:17px}.travel-city-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:20px;border-bottom:1px solid #e3ddc8;margin-bottom:20px}.travel-city-meta p{margin:0;font-size:11px}.travel-city-meta button{padding:7px 10px;font-size:12px;background:none;border:0}.travel-record-detail time{font-size:11px;color:#71a699;display:block}.travel-record-detail h3{font-size:20px;font-weight:450;margin:13px 0 18px;overflow-wrap:anywhere;line-height:1.5}.travel-record-cover{width:100%;border:0;border-radius:14px;overflow:hidden;display:block;background:#e9e3d2;padding:0;margin-bottom:17px}.travel-record-cover img{width:100%;max-height:240px;object-fit:cover;display:block}.travel-record-note{font-size:13px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;margin:15px 0;color:#705747}.travel-photo-strip{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.travel-photo-strip button{width:66px;height:52px;flex:0 0 66px;border:2px solid transparent;padding:0;border-radius:9px;overflow:hidden;background:#ebe2d0}.travel-photo-strip img{width:100%;height:100%;object-fit:cover;display:block}.travel-record-actions{display:flex;gap:17px;margin:20px 0}.travel-record-actions button{border:0;background:none;padding:3px 0;font-size:11px;color:#719e93}.travel-record-summary{display:flex;align-items:center;gap:12px;border:0;background:#ece8d6;border-radius:12px;width:100%;margin-top:12px;padding:12px;text-align:left}.travel-record-summary img{width:66px;height:52px;border-radius:8px;object-fit:cover}.travel-record-summary strong{display:block;font-size:13px;font-weight:500;line-height:1.5;overflow-wrap:anywhere}.travel-record-summary small{font-size:10px;color:#72a79a;display:block;margin-top:5px}#travel-record-list{border-top:1px solid #e1dbc6;margin-top:22px;padding-top:8px}.travel-footer{position:absolute;bottom:28px;left:32px;right:441px;text-align:center;z-index:3;pointer-events:none}.travel-footer p{font-size:10px;color:#74a99c;margin:0 0 11px}.travel-footer small{position:fixed;right:32px;bottom:24px;font-size:9px;letter-spacing:.5px;color:#79ab9f}.travel-controls{display:inline-flex;gap:12px;padding:5px 12px;border-radius:16px;background:#f7f0dc;border:1px solid #fcf5de;pointer-events:auto}.travel-controls button{border:0;background:none;color:#74a89b;border-radius:8px;display:grid;place-items:center;width:32px;height:32px}.travel-controls svg{width:17px;height:17px}#travel-form-view form label,.journey-photo-field>label,.journey-city-field>label{font-size:12px;color:#6f5747;display:block;margin:21px 0 0}#travel-form-view input,#travel-form-view textarea{font-size:16px;background:#fcf5de;color:#5e4a3d;border-color:#c4d8d3;border-radius:10px;padding:11px 12px}#travel-form-view input::placeholder,#travel-form-view textarea::placeholder{font-size:12px;color:#7fafa3}.travel-field-note{font-size:10px;color:#79ab9f;line-height:1.6;margin:7px 0 0}.journey-city-field{position:relative}#journey-city-options{position:absolute;top:70px;left:0;right:0;max-height:215px;overflow:auto;background:#fcf5dd;border:1px solid #c0d5d0;border-radius:10px;padding:5px;box-shadow:0 10px 35px #3f32291a;z-index:8}#journey-city-options button{display:block;width:100%;border:0;border-radius:6px;background:none;padding:10px;text-align:left;font-size:12px}#journey-city-options button:hover,#journey-city-options button:focus{background:#d8e2df}#journey-city-options p{font-size:11px;padding:8px;color:#77aa9e}.journey-upload{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;width:100%;min-height:100px;background:#ece8d7;border:1px dashed #bed3ce;border-radius:13px;color:#72a79a;margin-top:9px;padding:14px;font-size:12px}.journey-upload svg{width:23px;height:23px}.journey-upload small{font-size:9px;line-height:1.5;color:#7daea2}#journey-photo-previews{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px;margin-top:10px}#journey-photo-previews figure{position:relative;margin:0;width:100%;height:61px}#journey-photo-previews img{width:100%;height:100%;object-fit:cover;border-radius:8px}#journey-photo-previews button{position:absolute;top:-4px;right:-3px;border:1px solid #fcf1d8;background:#f7eedc;color:#927d58;border-radius:50%;width:21px;height:21px;padding:0;font-size:15px}.journey-save{width:100%;border-radius:14px;margin:21px 0 3px;padding:13px}.journey-save:disabled,.journey-upload:disabled{opacity:.6;cursor:wait}#journey-error{font-size:12px;color:#a56b52;line-height:1.7;overflow-wrap:anywhere}#travel-toast{position:absolute;bottom:46px;left:50%;transform:translateX(-50%);background:#fcf5de;border:1px solid #fcf7de;border-radius:18px;padding:10px 16px;font-size:12px;box-shadow:0 5px 25px #6c5b2a1a;opacity:0;pointer-events:none;transition:opacity .2s;z-index:15;max-width:90%;line-height:1.5}#travel-toast.show{opacity:1}#travel-lightbox{width:min(920px,calc(100vw - 32px));padding:23px;background:#f5efdc;color:#634d3e}#travel-lightbox>.close-button{position:absolute;right:14px;top:14px}#travel-lightbox h2{font-size:17px;padding-right:30px;margin:0 0 18px}#travel-lightbox>img{width:100%;height:min(62dvh,600px);object-fit:contain;background:#e7e3d6;border-radius:12px}.travel-lightbox-controls{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:17px}.travel-lightbox-controls span{font-size:13px;color:#71a799}.travel-lightbox-controls button:disabled{opacity:.4;cursor:default}
+#travel-page{position:fixed;inset:0;background:radial-gradient(ellipse at 48% 38%,#f0e8d8,#e8e2d0);color:#5a4639;overflow:hidden;--travel-muted:#719e93;--travel-green:#6c9b8f;--travel-paper:#f7f0dc}.travel-topbar{position:absolute;top:26px;left:32px;right:32px;display:flex;align-items:center;justify-content:space-between;padding-bottom:22px;gap:20px;z-index:5}.travel-brand,.travel-top-actions{display:flex;align-items:center;gap:15px}.travel-brand strong{font-size:26px;font-weight:650;letter-spacing:-1px;white-space:nowrap}.travel-brand strong span{color:#6c9b8f}.travel-brand small{display:block;font-size:10px;color:var(--travel-muted);margin-top:4px}.travel-page-name{position:absolute;left:50%;transform:translateX(-50%);font-size:15px;white-space:nowrap}.travel-soft-button,.travel-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 17px;border-radius:20px;border:1px solid #fcf5de;background:#f7f0dc;color:#604b3d;font-size:13px;white-space:nowrap}.travel-primary{background:var(--travel-green);border-color:#6c9b8f;color:#fcf7dd}.travel-soft-button svg,.travel-primary svg{width:17px;height:17px}.travel-intro{position:absolute;left:38px;right:405px;top:122px;z-index:2;pointer-events:none}.travel-intro h1{font-size:27px;font-weight:450;letter-spacing:.2px;margin:0 0 12px}.travel-intro>p{font-size:13px;color:var(--travel-muted);margin:0;line-height:1.7}.travel-stats{display:inline-flex;gap:20px;background:#f6efd9;padding:10px 17px;border-radius:15px;margin-top:18px;font-size:13px}.travel-stats b{font-weight:500}.travel-map-stage{position:absolute;inset:0;--travel-fit-inset:438px;border:0;overflow:visible;z-index:0}
+.travel-walk{position:absolute;left:30px;top:98px;z-index:2;display:flex;align-items:baseline;gap:7px;color:#6f5747;font-size:14px;letter-spacing:.03em;pointer-events:none;text-shadow:0 1px 0 #f7f0dc99}
+.travel-walk b{font:500 44px/1 "Songti SC","Noto Serif SC",serif;color:#6c9b8f;letter-spacing:-.02em}.travel-map-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}.travel-map-stage>p{position:absolute;inset:45% 0 auto;text-align:center;font-size:13px;color:#6e9b90;padding:15px}.travel-labels{position:absolute;inset:0;pointer-events:none;overflow:visible}.travel-city-label{position:absolute;transform:translate(-50%,-100%);background:#fcf2d8eb;border:1px solid #e6dcc0;box-shadow:0 3px 10px #705b2710;padding:5px 10px;border-radius:11px;color:#634d3f;font-size:11px;white-space:nowrap;pointer-events:auto}.travel-city-label.selected{border-color:#c5a666;background:#fbefcd;z-index:2}.travel-sidebar{position:absolute;right:30px;top:126px;bottom:89px;width:392px;overflow:auto;overscroll-behavior:contain;background:#f7f0dced;border:1px solid #fcf5de;border-radius:23px;padding:25px;box-shadow:0 16px 55px #5d523419;z-index:4;scrollbar-width:thin;scrollbar-color:#bcd3ce transparent}.travel-sidebar h2{font-size:23px;font-weight:500;margin:0 0 10px;letter-spacing:.3px}.travel-muted{font-size:12px;color:var(--travel-muted);line-height:1.7;margin:0 0 20px}.travel-search{display:flex;align-items:center;gap:9px;background:#ece8d6;border-radius:12px;padding:0 12px;margin:24px 0 20px}.travel-search span{color:#6fa698}.travel-search svg{width:17px;height:17px}.travel-search input{border:0;background:none;padding:13px 0;margin:0;font-size:16px;min-width:0;box-shadow:none}.travel-search input::placeholder{font-size:12px;color:#78ab9f}.travel-city-card{display:flex;align-items:center;gap:13px;width:100%;border:1px solid #fcf5de;background:#fcf5de;border-radius:15px;margin:0 0 12px;padding:16px;text-align:left}.travel-city-card .city-light{width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:#8fb9af;display:grid;place-items:center}.city-light:after{content:"";width:9px;height:9px;background:#f6e7ac;border-radius:50%}.travel-city-card strong{display:block;font-size:18px;font-weight:500;margin-bottom:6px}.travel-city-card small{display:block;font-size:11px;color:#75a99c}.travel-city-card .chevron{margin-left:auto;color:#73a89b;font-size:21px}.travel-local-note{font-size:10px;line-height:1.8;color:#75a99c;margin:24px 0 0}.travel-empty{padding:25px 17px;text-align:center;border-radius:15px;border:1px dashed #bcd3ce;background:#eeeada;color:#6ea597;font-size:12px;line-height:1.9}.travel-empty .travel-primary{margin-top:14px;width:100%;font-size:12px}.travel-panel-close{position:absolute;right:16px;top:17px}.travel-city-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:20px;border-bottom:1px solid #e3ddc8;margin-bottom:20px}.travel-city-meta p{margin:0;font-size:11px}.travel-city-meta button{padding:7px 10px;font-size:12px;background:none;border:0}.travel-record-detail time{font-size:11px;color:#71a699;display:block}.travel-record-detail h3{font-size:20px;font-weight:450;margin:13px 0 18px;overflow-wrap:anywhere;line-height:1.5}.travel-record-cover{width:100%;border:0;border-radius:14px;overflow:hidden;display:block;background:#e9e3d2;padding:0;margin-bottom:17px}.travel-record-cover img{width:100%;max-height:240px;object-fit:cover;display:block}.travel-record-note{font-size:13px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;margin:15px 0;color:#705747}.travel-photo-strip{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.travel-photo-strip button{width:66px;height:52px;flex:0 0 66px;border:2px solid transparent;padding:0;border-radius:9px;overflow:hidden;background:#ebe2d0}.travel-photo-strip img{width:100%;height:100%;object-fit:cover;display:block}.travel-record-actions{display:flex;gap:17px;margin:20px 0}.travel-record-actions button{border:0;background:none;padding:3px 0;font-size:11px;color:#719e93}.travel-record-summary{display:flex;align-items:center;gap:12px;border:0;background:#ece8d6;border-radius:12px;width:100%;margin-top:12px;padding:12px;text-align:left}.travel-record-summary img{width:66px;height:52px;border-radius:8px;object-fit:cover}.travel-record-summary strong{display:block;font-size:13px;font-weight:500;line-height:1.5;overflow-wrap:anywhere}.travel-record-summary small{font-size:10px;color:#72a79a;display:block;margin-top:5px}#travel-record-list{border-top:1px solid #e1dbc6;margin-top:22px;padding-top:8px}.travel-footer{position:absolute;bottom:28px;left:32px;right:441px;text-align:center;z-index:3;pointer-events:none}.travel-footer p{font-size:10px;color:#74a99c;margin:0 0 11px}.travel-footer small{position:fixed;right:32px;bottom:24px;font-size:9px;letter-spacing:.5px;color:#79ab9f}.travel-controls{display:inline-flex;gap:12px;padding:5px 12px;border-radius:16px;background:#f7f0dc;border:1px solid #fcf5de;pointer-events:auto}.travel-controls button{border:0;background:none;color:#74a89b;border-radius:8px;display:grid;place-items:center;width:32px;height:32px}.travel-controls svg{width:17px;height:17px}#travel-form-view form label,.journey-photo-field>label,.journey-city-field>label{font-size:12px;color:#6f5747;display:block;margin:21px 0 0}#travel-form-view input,#travel-form-view textarea{font-size:16px;background:#fcf5de;color:#5e4a3d;border-color:#c4d8d3;border-radius:10px;padding:11px 12px}#travel-form-view input::placeholder,#travel-form-view textarea::placeholder{font-size:12px;color:#7fafa3}.travel-field-note{font-size:10px;color:#79ab9f;line-height:1.6;margin:7px 0 0}.journey-city-field{position:relative}#journey-city-options{position:absolute;top:70px;left:0;right:0;max-height:215px;overflow:auto;background:#fcf5dd;border:1px solid #c0d5d0;border-radius:10px;padding:5px;box-shadow:0 10px 35px #3f32291a;z-index:8}#journey-city-options button{display:block;width:100%;border:0;border-radius:6px;background:none;padding:10px;text-align:left;font-size:12px}#journey-city-options button:hover,#journey-city-options button:focus{background:#d8e2df}#journey-city-options p{font-size:11px;padding:8px;color:#77aa9e}.journey-upload{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;width:100%;min-height:100px;background:#ece8d7;border:1px dashed #bed3ce;border-radius:13px;color:#72a79a;margin-top:9px;padding:14px;font-size:12px}.journey-upload svg{width:23px;height:23px}.journey-upload small{font-size:9px;line-height:1.5;color:#7daea2}#journey-photo-previews{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px;margin-top:10px}#journey-photo-previews figure{position:relative;margin:0;width:100%;height:61px}#journey-photo-previews img{width:100%;height:100%;object-fit:cover;border-radius:8px}#journey-photo-previews button{position:absolute;top:-4px;right:-3px;border:1px solid #fcf1d8;background:#f7eedc;color:#927d58;border-radius:50%;width:21px;height:21px;padding:0;font-size:15px}.journey-save{width:100%;border-radius:14px;margin:21px 0 3px;padding:13px}.journey-save:disabled,.journey-upload:disabled{opacity:.6;cursor:wait}#journey-error{font-size:12px;color:#a56b52;line-height:1.7;overflow-wrap:anywhere}#travel-toast{position:absolute;bottom:46px;left:50%;transform:translateX(-50%);background:#fcf5de;border:1px solid #fcf7de;border-radius:18px;padding:10px 16px;font-size:12px;box-shadow:0 5px 25px #6c5b2a1a;opacity:0;pointer-events:none;transition:opacity .2s;z-index:15;max-width:90%;line-height:1.5}#travel-toast.show{opacity:1}#travel-lightbox{width:min(920px,calc(100vw - 32px));padding:23px;background:#f5efdc;color:#634d3e}#travel-lightbox>.close-button{position:absolute;right:14px;top:14px}#travel-lightbox h2{font-size:17px;padding-right:30px;margin:0 0 18px}#travel-lightbox>img{width:100%;height:min(62dvh,600px);object-fit:contain;background:#e7e3d6;border-radius:12px}.travel-lightbox-controls{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:17px}.travel-lightbox-controls span{font-size:13px;color:#71a799}.travel-lightbox-controls button:disabled{opacity:.4;cursor:default}
 @media(min-width:1500px){.travel-sidebar{width:408px;right:38px;top:145px;bottom:92px;padding:26px}.travel-intro{top:145px;left:48px;right:450px}.travel-intro h1{font-size:32px}.travel-intro>p{font-size:15px}.travel-map-stage{--travel-fit-inset:454px}.travel-footer{right:457px}.travel-topbar{left:38px;right:38px;top:28px}.travel-sidebar h2{font-size:27px}.travel-sidebar .travel-muted{font-size:13px}}
 @media(max-width:1100px) and (min-width:701px){.travel-sidebar{width:342px;right:20px;padding:20px}.travel-map-stage{--travel-fit-inset:362px}.travel-intro{right:377px;left:24px}.travel-intro h1{font-size:22px}.travel-footer{right:362px}.travel-page-name{display:none}.travel-topbar{left:23px;right:23px}.travel-top-actions{gap:6px}.travel-soft-button,.travel-primary{font-size:11px;padding:10px 12px}.travel-brand{gap:10px}}
-@media(max-width:700px){.object-shortcuts{gap:4px}.object-shortcuts button{padding:8px 7px;font-size:8px;gap:4px}.travel-topbar{top:18px;left:16px;right:16px;gap:8px;padding-bottom:15px}.travel-brand>div{display:none}.travel-page-name{display:none}.travel-top-actions{gap:5px}.travel-topbar .travel-soft-button:not(.album-icon-btn),.travel-topbar .travel-primary:not(.album-icon-btn){font-size:10px;padding:9px 10px;gap:4px}.travel-topbar .travel-soft-button:not(.album-icon-btn) svg,.travel-topbar .travel-primary:not(.album-icon-btn) svg{width:13px;height:13px}.travel-topbar .album-icon-btn svg{width:15px;height:15px}.travel-intro{top:90px;left:21px;right:21px}.travel-intro h1{font-size:20px;margin-bottom:8px}.travel-intro>p{font-size:11px}.travel-stats{font-size:11px;margin-top:10px;padding:8px 12px;gap:12px}.travel-map-stage{--travel-fit-inset:0px}.travel-sidebar{left:14px;right:14px;width:auto;top:auto;bottom:77px;height:34dvh;border-radius:18px;padding:20px}.travel-sidebar h2{font-size:21px}.travel-sidebar .travel-muted{font-size:11px;margin-bottom:10px}.travel-search{margin:15px 0}.travel-city-card{padding:12px;margin-bottom:9px}.travel-city-card strong{font-size:16px}.travel-local-note{font-size:9px;margin:15px 0}.travel-footer{left:15px;right:15px;bottom:17px}.travel-footer p{font-size:9px;margin-bottom:6px}.travel-footer small{display:none}.travel-controls{padding:3px 10px;gap:8px}.travel-controls button{height:26px;width:29px}.travel-city-label{font-size:9px;padding:4px 6px}.travel-panel-close{top:12px;right:12px}#travel-page.form-open .travel-sidebar,#travel-page.detail-open .travel-sidebar{height:60dvh;bottom:77px;background:#f7f0dcf7}#travel-page.form-open .travel-intro,#travel-page.detail-open .travel-intro{display:none}#travel-page.form-open .travel-map-stage,#travel-page.detail-open .travel-map-stage{top:0;bottom:0}#travel-toast{bottom:40px;font-size:11px}#travel-lightbox{padding:20px}.travel-lightbox-controls button{font-size:11px;padding:10px}.travel-lightbox-controls span{font-size:11px}}
+@media(max-width:700px){.object-shortcuts{gap:4px}.object-shortcuts button{padding:8px 7px;font-size:8px;gap:4px}.travel-topbar{top:18px;left:16px;right:16px;gap:8px;padding-bottom:15px}.travel-brand>div{display:none}.travel-page-name{display:none}.travel-top-actions{gap:5px}.travel-topbar .travel-soft-button:not(.album-icon-btn),.travel-topbar .travel-primary:not(.album-icon-btn){font-size:10px;padding:9px 10px;gap:4px}.travel-topbar .travel-soft-button:not(.album-icon-btn) svg,.travel-topbar .travel-primary:not(.album-icon-btn) svg{width:13px;height:13px}.travel-topbar .album-icon-btn svg{width:15px;height:15px}.travel-intro{top:90px;left:21px;right:21px}.travel-walk{left:18px;top:74px;gap:5px;font-size:12px}.travel-walk b{font-size:30px}.travel-intro h1{font-size:20px;margin-bottom:8px}.travel-intro>p{font-size:11px}.travel-stats{font-size:11px;margin-top:10px;padding:8px 12px;gap:12px}.travel-map-stage{--travel-fit-inset:0px}.travel-sidebar{left:14px;right:14px;width:auto;top:auto;bottom:77px;height:34dvh;border-radius:18px;padding:20px}.travel-sidebar h2{font-size:21px}.travel-sidebar .travel-muted{font-size:11px;margin-bottom:10px}.travel-search{margin:15px 0}.travel-city-card{padding:12px;margin-bottom:9px}.travel-city-card strong{font-size:16px}.travel-local-note{font-size:9px;margin:15px 0}.travel-footer{left:15px;right:15px;bottom:17px}.travel-footer p{font-size:9px;margin-bottom:6px}.travel-footer small{display:none}.travel-controls{padding:3px 10px;gap:8px}.travel-controls button{height:26px;width:29px}.travel-city-label{font-size:9px;padding:4px 6px}.travel-panel-close{top:12px;right:12px}#travel-page.form-open .travel-sidebar,#travel-page.detail-open .travel-sidebar{height:60dvh;bottom:77px;background:#f7f0dcf7}#travel-page.form-open .travel-intro,#travel-page.detail-open .travel-intro{display:none}#travel-page.form-open .travel-map-stage,#travel-page.detail-open .travel-map-stage{top:0;bottom:0}#travel-toast{bottom:40px;font-size:11px}#travel-lightbox{padding:20px}.travel-lightbox-controls button{font-size:11px;padding:10px}.travel-lightbox-controls span{font-size:11px}}
 .travel-city-label:active{transform:translate(-50%,calc(-100% - 4px)) scale(.97)}
 #travel-delete-dialog{max-width:390px;color:#644e3f;background:#f7f0dc}#travel-delete-dialog p{font-size:13px;line-height:1.8;color:#70a698;overflow-wrap:anywhere}.travel-delete-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
 /* Album: four layouts, a centered book and a bound turning leaf. */
@@ -58,7 +60,7 @@
 @media(max-width:700px){.album-topbar{left:16px;right:16px;top:18px;gap:8px}.album-topbar h1{font-size:16px;left:50%}.album-icon-btn{width:36px;height:36px;border-radius:50%}.album-icon-btn>span[data-icon],.album-icon-btn>svg{width:15px;height:15px}.album-icon-btn svg{width:15px;height:15px}.album-topbar h1 span{font-size:9px}.album-top-actions{gap:6px;flex-shrink:0}.album-topbar .travel-soft-button:not(.album-icon-btn),.album-topbar .travel-primary:not(.album-icon-btn){font-size:11px;padding:8px 11px;border-radius:12px;white-space:nowrap}.album-topbar .travel-soft-button:not(.album-icon-btn) svg,.album-topbar .travel-primary:not(.album-icon-btn) svg{width:12px;height:12px}.album-menu summary{padding:3px 7px;font-size:21px}.album-timeline{top:76px;left:16px;right:16px;transform:none;max-width:none;gap:4px}.album-timeline-main{gap:6px}.album-year-label select{width:78px;font-size:16px}.album-timeline nav button{padding:8px 9px}.album-timeline strong{font-size:11px}.album-days button{padding:5px 8px}.album-stage{left:0;right:0;top:120px;bottom:100px}.album-has-days .album-stage{top:148px}.album-footer{top:min(calc(var(--album-book-bottom) + 24px),calc(100% - 86px));left:16px;right:16px}.album-flip-controls{gap:18px}.album-flip-controls button{width:40px;height:40px;font-size:26px}.album-page-actions{left:auto;right:0;gap:12px;top:48px}.album-page-actions button{font-size:10px;padding:0}.album-editor{left:12px;right:12px;top:calc(30dvh + 76px);bottom:12px;width:auto;padding:22px;border-radius:20px}.album-editor h2{font-size:21px}.album-editing .album-stage{top:76px;bottom:calc(70dvh - 72px);left:0;right:0}.album-editor-actions{position:sticky;bottom:-23px;background:#f7f2e2;padding:13px 0;margin-bottom:-7px}.album-editor textarea{min-height:89px}.album-editor form label{font-size:11px}#album-photo-drafts figure,#album-photo-drafts img{width:88px}#album-toast{bottom:42px;font-size:11px}#album-gallery{padding:20px}#album-gallery-grid{gap:11px}#album-gallery-grid button{padding:8px}#album-gallery-grid strong{font-size:11px}#album-gallery-grid small{font-size:9px}#album-crop{padding:19px}#album-crop h2{font-size:23px}.album-crop-actions button{font-size:10px;padding:10px}.album-crop-actions{gap:6px}#album-lightbox{padding:19px}#album-lightbox h2{font-size:16px}}
 
 /* City detail navigation stays separate from closing the edit form. */
-.travel-detail-back{float:right;display:inline-grid;place-items:center;margin:-3px -7px 12px 10px;width:36px;height:36px;padding:0!important;border:1px solid #e5dec7;border-radius:50%;background:#f0eada;color:#567e74;gap:0;line-height:0}.travel-detail-back>span[data-icon],.travel-detail-back>svg{display:grid;place-items:center;width:15px;height:15px;line-height:0}.travel-detail-back svg{width:15px;height:15px;display:block;margin:0}#travel-detail-view h2{min-height:34px;padding-top:3px}#travel-record-list:empty{display:none}
+.travel-detail-back{float:right;display:inline-grid;place-items:center;margin:-3px -7px 12px 10px;width:38px;height:38px;padding:0!important;border:1px solid #e5dec7;border-radius:50%;background:#f0eada;color:#567e74;gap:0;line-height:0}.travel-detail-back>span[data-icon],.travel-detail-back>svg{display:grid;place-items:center;width:15px;height:15px;line-height:0}.travel-detail-back svg{width:15px;height:15px;display:block;margin:0}#travel-detail-view h2{min-height:34px;padding-top:3px}#travel-record-list:empty{display:none}
 
 .album-template-heading{margin-top:18px;margin-bottom:8px}.album-template-heading button{width:100%;text-align:left;font-size:12px;padding:11px 12px;border-radius:11px}#album-gallery-grid button.selected{border-color:#5b857a;box-shadow:inset 0 0 0 1px #5b857a;background:#e5ebe9}
 
@@ -418,9 +420,9 @@ html.using-pointer .opening-seal:focus:after,html.using-pointer .opening-seal:fo
 .studio-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:28px 32px 12px;position:relative;min-height:72px}
 #studio-back.album-icon-btn,#studio-editor-back.album-icon-btn{background:#f7f0dc;color:#604b3d;border-radius:50%}
 .studio-topbar h1{margin:0;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;font-weight:600;line-height:1}
-.studio-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;width:min(1120px,calc(100% - 48px));margin:8px auto 48px;min-width:0}
+.studio-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;width:min(1180px,calc(100% - 56px));margin:8px auto 48px;min-width:0}
 .studio-card{position:relative;min-width:0}.studio-card-play{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;min-width:0;overflow:hidden;border:0;background:#fffaf0;border-radius:16px;padding:10px;color:#5a4639;text-align:center}.studio-card-edit{position:absolute;top:18px;right:18px;z-index:2;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:#f7f0dce6;color:#5a4639;display:grid;place-items:center}.studio-card-edit svg{width:15px;height:15px}
-.studio-thumb{position:relative;display:grid;place-items:center;width:100%;height:132px;border-radius:10px;background:#241c16;overflow:hidden}
+.studio-thumb{position:relative;display:grid;place-items:center;width:100%;height:188px;border-radius:10px;background:#241c16;overflow:hidden}
 .studio-thumb img,.studio-thumb video{width:100%;height:100%;max-width:100%;object-fit:cover;display:block;background:#241c16;pointer-events:none}
 .studio-play{position:absolute;width:42px;height:42px;border-radius:50%;background:#f7f0dce6;color:#5a4639;display:grid;place-items:center}
 .studio-play:before{content:"";border-style:solid;border-width:7px 0 7px 12px;border-color:transparent transparent transparent #5f8b80;margin-left:3px}
@@ -429,13 +431,26 @@ html.using-pointer .opening-seal:focus:after,html.using-pointer .opening-seal:fo
 .studio-card small{font-size:11px;line-height:1.4;color:#7d8f88}
 #studio-empty,#studio-status{margin:18px 24px 0;text-align:center;color:#7d8f88;line-height:1.6}
 #studio-status:not(:empty){color:#5f8b80}
-.studio-player{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px 20px;background:#1c1612e8}
+.studio-player{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 18px;background:#1c1612e8;overflow:auto}
 .studio-player[hidden]{display:none!important}
-.studio-player video{display:block;width:min(92vw,960px);max-height:68vh;margin:0 auto;background:#000}
+.studio-player video{display:block;width:min(92vw,960px);max-height:min(64vh,calc(100vh - 220px));margin:0 auto;background:#000}
 .studio-player .close-button{position:absolute;top:18px;right:18px;width:36px;height:36px;background:#f4ecdc;color:#5c4a3c}
-.studio-player-bar{display:flex;align-items:center;justify-content:center;gap:12px;width:min(92vw,960px);color:#f6efe4}
-.studio-player-bar button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:0;border-radius:14px;background:#f4ecdc;color:#5c4a3c;line-height:1}
-.studio-player-bar span{flex:1;min-width:0;text-align:center;font-size:13px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-player-bar{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(92vw,960px);color:#f6efe4}
+.studio-player-info{display:flex;flex-direction:column;align-items:center;gap:5px;max-width:100%;min-width:0;text-align:center}
+.studio-player-info strong{max-width:100%;font-size:17px;font-weight:500;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-player-info span{max-width:100%;font-size:12px;line-height:1.4;color:#cdbfae;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.studio-player-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px}
+.studio-player-bar button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border:0;border-radius:13px;background:#f4ecdc;color:#5c4a3c;line-height:1;font-size:12px}
+.studio-player-actions #studio-delete{background:#e8d4c8;color:#8a5a48}
+@media(max-width:700px){
+  .studio-player{padding:16px 12px;gap:10px}
+  .studio-player-bar{gap:9px}
+  .studio-player-info strong{font-size:15px}
+  .studio-player-info span{font-size:11px}
+  .studio-player-actions{gap:6px}
+  .studio-player-bar button{min-height:34px;padding:0 11px;font-size:11px}
+  .studio-thumb{height:142px}
+}
 #studio-toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#3f3428;color:#f6efe4;border-radius:14px;padding:10px 16px;opacity:0;pointer-events:none;z-index:7}
 #studio-toast.show{opacity:1}
 .studio-editor{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;overflow:auto;background:radial-gradient(ellipse at 50% 28%,#f7f1e4,#e6dece);color:#5a4639}
@@ -459,6 +474,7 @@ html.using-pointer .opening-seal:focus:after,html.using-pointer .opening-seal:fo
   .studio-topbar{padding:18px 16px 8px}
   .studio-topbar h1{font-size:18px}
   .studio-grid{width:calc(100% - 24px);grid-template-columns:1fr 1fr}
+@media(max-width:1100px){.studio-grid{grid-template-columns:repeat(2,minmax(0,1fr));width:min(860px,calc(100% - 32px))}}
   .studio-editor-form{width:calc(100% - 32px)}
 }
 @media(min-width:701px){
@@ -513,6 +529,31 @@ html.using-pointer .opening-seal:focus:after,html.using-pointer .opening-seal:fo
   .photo-board-head{top:18px;left:16px;right:16px}
   .travel-focus-back{left:16px;top:18px;width:38px;height:38px}
 }
+
+/* ---------- album: fullscreen photo viewer ---------- */
+#album-lightbox{inset:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;border-radius:0;background:#000;color:#f6efe4;overflow:hidden}
+#album-lightbox::backdrop{background:#000}
+#album-lightbox>button{position:fixed;right:18px;top:18px;z-index:3;width:40px;height:40px;border-radius:50%;background:#f4ecdc;color:#3f3229;border:0;display:grid;place-items:center}
+#album-lightbox>button svg{width:18px;height:18px}
+#album-lightbox h2{position:fixed;left:20px;top:20px;z-index:2;margin:0;padding:0;font-size:13px;font-weight:400;color:#f6efe4cc;letter-spacing:.04em;text-shadow:0 1px 6px #000;pointer-events:none}
+#album-lightbox .album-lightbox-media{width:100%;height:100%;display:flex;align-items:center;justify-content:center;touch-action:none}
+#album-lightbox .album-lightbox-media img{width:100%;height:100%;max-height:none;object-fit:contain;background:#000;border-radius:0;border:0;display:block;user-select:none;-webkit-user-drag:none}
+#album-lightbox .travel-lightbox-controls{position:fixed;left:0;right:0;bottom:16px;z-index:2;justify-content:center;gap:18px;margin:0;color:#f6efe4;font-size:12px}
+#album-lightbox .travel-lightbox-controls button{background:none;border:0;color:#f6efe4cc;font-size:12px;padding:6px 8px;text-shadow:0 1px 5px #000}
+#album-lightbox .travel-lightbox-controls button:disabled{opacity:.35}
+#album-lightbox .travel-lightbox-controls span{color:#f6efe4cc;font-size:12px}
+
+/* ---------- map / cinema: fullscreen photo viewers ---------- */
+#travel-lightbox,#cinema-lightbox{inset:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;border-radius:0;background:#000;color:#f6efe4;overflow:hidden}
+#travel-lightbox::backdrop,#cinema-lightbox::backdrop{background:#000}
+#travel-lightbox>.close-button,#cinema-lightbox>.close-button{position:fixed;right:18px;top:18px;z-index:3;width:40px;height:40px;border-radius:50%;background:#f4ecdc;color:#3f3229;border:0}
+#travel-lightbox h2,#cinema-lightbox h2{position:fixed;left:20px;top:20px;z-index:2;margin:0;padding:0;font-size:13px;font-weight:400;color:#f6efe4cc;text-shadow:0 1px 6px #000;pointer-events:none;padding-right:60px}
+#travel-lightbox>img,#travel-lightbox>video,#cinema-lightbox>img{width:100%;height:100%;max-height:none;object-fit:contain;background:#000;border-radius:0;border:0;display:block}
+#travel-lightbox>video[hidden]{display:none!important}
+#travel-lightbox .travel-lightbox-controls,#cinema-lightbox .cinema-lightbox-nav{position:fixed;left:0;right:0;bottom:16px;z-index:2;justify-content:center;gap:18px;margin:0;color:#f6efe4;font-size:12px}
+#travel-lightbox .travel-lightbox-controls button,#cinema-lightbox .cinema-lightbox-nav button{background:none;border:0;color:#f6efe4cc;font-size:12px;padding:6px 8px;text-shadow:0 1px 5px #000}
+#travel-lightbox .travel-lightbox-controls button:disabled,#cinema-lightbox .cinema-lightbox-nav button:disabled{opacity:.35}
+#travel-lightbox .travel-lightbox-controls span,#cinema-lightbox .cinema-lightbox-nav span{color:#f6efe4cc;font-size:12px}
 </style>
 </head>
 <body>
@@ -549,6 +590,7 @@ html.using-pointer .opening-seal:focus:after,html.using-pointer .opening-seal:fo
   <section id="travel-page" hidden aria-label="我们的足迹地图">
     <header class="travel-topbar"><button id="travel-back" class="travel-soft-button album-icon-btn" aria-label="返回小屋"><span data-icon="back"></span></button><h1>足迹</h1><div class="travel-top-actions"><button id="travel-add" class="travel-primary"><span data-icon="plus"></span>添加足迹</button></div></header>
     <div id="travel-map-stage" class="travel-map-stage"><p id="travel-map-loading">加载中…</p></div>
+    <div id="travel-walk" class="travel-walk"><span>我们一起走过了</span><b id="travel-walk-count">0</b><span>个城市</span></div>
     <button id="travel-focus-back" class="travel-focus-back album-icon-btn" aria-label="返回地图" hidden><span data-icon="back"></span></button>
     <div id="travel-drawer-overlay" class="travel-drawer-overlay" hidden></div>
     <aside class="travel-sidebar" id="travel-sidebar" aria-label="城市与足迹记录" aria-hidden="true" inert>
@@ -605,6 +647,7 @@ html.using-pointer .opening-seal:focus:after,html.using-pointer .opening-seal:fo
         <button type="button" id="studio-upload" class="studio-upload" aria-label="上传视频"><img id="studio-draft-cover" alt="" hidden><span id="studio-upload-hint"><span data-icon="plus"></span><span id="studio-upload-label">上传视频</span></span></button>
         <label class="studio-field">名称<input id="studio-title" maxlength="40" placeholder="给这段视频起个名字"></label>
         <label class="studio-field">时间<input id="studio-date" type="date" aria-label="时间"></label>
+        <label class="studio-field">地点<input id="studio-place" maxlength="60" placeholder="例如：青岛 · 栈桥"></label>
         <p id="studio-editor-error" role="alert" hidden></p>
         <div class="studio-editor-actions"><button type="button" id="studio-draft-delete" class="travel-soft-button" hidden>删除</button><button type="submit" id="studio-draft-save" class="travel-primary">保存</button></div>
       </form>
@@ -615,7 +658,7 @@ html.using-pointer .opening-seal:focus:after,html.using-pointer .opening-seal:fo
     <div id="studio-player" class="studio-player" hidden>
       <button id="studio-player-close" class="close-button" aria-label="关闭视频" data-icon="close"></button>
       <video id="studio-video" controls playsinline></video>
-      <div class="studio-player-bar"><button id="studio-prev" type="button">← 上一条</button><span id="studio-player-name"></span><button id="studio-next" type="button">下一条 →</button><button id="studio-player-edit" type="button">编辑</button><button id="studio-delete" type="button">删除</button></div>
+      <div class="studio-player-bar"><div class="studio-player-info"><strong id="studio-player-title"></strong><span id="studio-player-meta"></span></div><div class="studio-player-actions"><button id="studio-prev" type="button">← 上一条</button><button id="studio-next" type="button">下一条 →</button><button id="studio-player-edit" type="button">编辑</button><button id="studio-delete" type="button">删除</button></div></div>
     </div>
     <div id="studio-toast" role="status" aria-live="polite"></div>
   </section>
@@ -60404,32 +60447,31 @@ async function homeRemove(collection, id){
   return api(`/api/store/${collection}/${encodeURIComponent(id)}`, {method:'DELETE'});
 }
 
-async function homeUploadDataUrl(dataUrl, kind='photos'){
+async function homeUploadDataUrl(dataUrl, kind='photos', feature='未分类'){
   const data = await api('/api/media', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({kind, dataUrl})
+    body:JSON.stringify({kind, feature, dataUrl})
   });
   if(!data?.url)throw new Error('上传失败，请重试。');
   return data.url;
 }
 
-async function homeUploadFile(file, kind='photos'){
-  const buffer = await file.arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  const chunk = 0x8000;
-  for(let i=0;i<bytes.length;i+=chunk)binary += String.fromCharCode(...bytes.subarray(i, i+chunk));
-  const data = await api('/api/media', {
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({
-      kind,
-      filename:file.name||'',
-      contentType:file.type||'',
-      base64:btoa(binary)
-    })
-  });
+async function homeUploadFile(file, kind='photos', feature='未分类'){
+  const params = new URLSearchParams({kind, feature, filename:file.name||''});
+  let response;
+  try{
+    response = await fetch(`/api/media/raw?${params.toString()}`, {
+      method:'POST',
+      headers:{'Content-Type':file.type||'application/octet-stream'},
+      body:file
+    });
+  }catch{
+    throw new Error('上传失败，请确认小屋服务已启动。');
+  }
+  let data = null;
+  try{data = await response.json();}catch{}
+  if(!response.ok)throw new Error(data?.error||'上传失败，请重试。');
   if(!data?.url)throw new Error('上传失败，请重试。');
   return data.url;
 }
@@ -60615,6 +60657,9 @@ function validItem(item){
   const video={name,type,src:item.src};
   if(title)video.title=title;
   if(typeof item.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(item.date))video.date=item.date;
+  if(typeof item.createdAt==='string'&&Number.isFinite(Date.parse(item.createdAt)))video.createdAt=item.createdAt;
+  const place=typeof item.place==='string'?item.place.trim().slice(0,60):'';
+  if(place)video.place=place;
   if(typeof item.poster==='string'&&isMediaRef(item.poster,'image'))video.poster=item.poster;
   if(Number.isFinite(item.size)&&item.size>0)video.size=item.size;
   if(Number.isFinite(item.duration)&&item.duration>0)video.duration=item.duration;
@@ -62386,7 +62431,7 @@ function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTexture=null
   // Left edge stops short of the sofa front so the sofa never sits on it.
   const rug=box(room,-.5375,FLOOR+.012,.35,4.525,.024,3.55,[rugEdge,rugEdge,TM(rugTexture),rugEdge,rugEdge,rugEdge],0);rug.castShadow=false;rug.name='Cream lattice rug';
 
-  const table=group(room,.4,FLOOR+.024,.75,{name:'Coffee table'});
+  const table=group(room,.62,FLOOR+.024,.75,{name:'Coffee table'});
   let tableBulb=null;
   {
     const top=wood(C.greige,{vertical:true,seed:17}),legs=M('#ebe5d9');
@@ -62436,10 +62481,10 @@ function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTexture=null
     const handle=add(mug,new THREE.TorusGeometry(.04,.012,8,20,Math.PI),mugGlaze,.068,.078,0);handle.rotation.z=-Math.PI/2;
     tableBulb=linenLamp(table,.36,.785,.68,{name:'Linen table lamp'});
   }
-  contact(room,.4,.75,1.6,2.4,.24,FLOOR+.03);
+  contact(room,.62,.75,1.6,2.4,.24,FLOOR+.03);
 
   // Same machine as the gumball page, now standing straight next to the projector crate.
-  const gumball=group(room,-.92,FLOOR,.4,{id:'gumball',name:'Gumball machine',ry:0});
+  const gumball=group(room,-.62,FLOOR,.4,{id:'gumball',name:'Gumball machine',ry:0});
   gumball.scale.setScalar(.21);
   {
     const blue=M('#6f8fb0',{roughness:.46}),blueDark=M('#547494',{roughness:.42}),cream=M('#f5ead6',{roughness:.62});
@@ -62533,7 +62578,7 @@ function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTexture=null
       ctx.fillStyle='#4b3a2c';ctx.font=`600 ${H*.075}px "Songti SC",serif`;ctx.textAlign='center';ctx.fillText('雪海小屋 · 今晚放映',W/2,H*.18);
     }
   }
-  const console=group(room,PROJECTION_X,FLOOR,-2.65,{id:'screen',name:'Oak media console'});
+  const console=group(room,PROJECTION_X,FLOOR,-2.65,{name:'Oak media console'});
   {
     for(const x of [-1.1,1.1])for(const z of [-.28,.28])cyl(console,x,.07,z,.04,.03,.14,walnut,10);
     box(console,0,.5,0,2.5,.72,.74,oak,.012);
@@ -64345,10 +64390,8 @@ function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onImport}){
     const type=(file.type||VIDEO_EXT[ext]||'').split(';')[0].trim();
     if(!type.startsWith('video/'))return compressPhoto(file);
     await detectHomeMode();
-    if(!isHomeMode()&&file.size>11*1024*1024)throw new Error('这段视频超过 11 MB，浏览器里请选短一些的。');
-    if(isHomeMode()&&file.size>80*1024*1024)throw new Error('这段视频超过 80 MB，请选短一些的。');
     let src;
-    if(isHomeMode())src=await homeUploadFile(file,'videos');
+    if(isHomeMode())src=await homeUploadFile(file,'videos','足迹');
     else src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('无法读取这个视频。'));reader.readAsDataURL(file);});
     if(!isMediaRef(src,'video'))throw new Error('视频太大，无法保存。请换一段更短的 MP4 或 WebM。');
     return src;
@@ -64547,7 +64590,11 @@ function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onImport}){
   window.addEventListener('resize',()=>{if(boardLayer&&!boardLayer.hidden&&boardLayer._board)layoutPhotoBoard(boardLayer._board,boardLayer._items?.length||0);});
   window.addEventListener('keydown',e=>{if(e.key==='Escape'&&boardLayer&&!boardLayer.hidden)closePhotoBoard();});
 
-  function update(refreshMap=true){if(refreshMap)view?.setRecords(records);}
+  function updateWalk(){
+    const count=new Set(records.map(r=>r.cityId).filter(id=>CITY_BY_ID.has(id))).size;
+    const node=el('travel-walk-count');if(node)node.textContent=String(count);
+  }
+  function update(refreshMap=true){if(refreshMap)view?.setRecords(records);updateWalk();}
   function resetForm(){generation++;processing=false;dirty=false;draftPhotos=[];editingId=null;chosenCity=null;cityEditId=null;
     el('journey-photos').value='';el('journey-city-options').hidden=true;el('journey-city').setAttribute('aria-expanded','false');
     el('journey-city').disabled=false;el('travel-form-view').classList.remove('city-photo-edit');el('journey-delete').hidden=true;view?.setPreview(null);}
@@ -64735,6 +64782,22 @@ function createTravelApp({compressPhoto,icon,onOpen,onClose,onExport,onImport}){
   if(el('travel-backup'))el('travel-backup').onclick=onExport;if(el('travel-import'))el('travel-import').onclick=onImport;
   el('travel-zoom-in').onclick=()=>view?.zoom(1.15);el('travel-zoom-out').onclick=()=>view?.zoom(1/1.15);el('travel-reset').onclick=()=>view?.reset();
   el('travel-lightbox-close').onclick=()=>el('travel-lightbox').close();el('travel-lightbox').addEventListener('close',stopLightboxVideo);el('travel-photo-prev').onclick=()=>nextPhoto(-1);el('travel-photo-next').onclick=()=>nextPhoto(1);
+  const travelViewer=el('travel-lightbox');
+  if(travelViewer){
+    let swipe=null;
+    travelViewer.addEventListener('pointerdown',event=>{
+      if(event.target.closest('button,video'))return;
+      if(event.pointerType==='mouse'&&event.button!==0)return;
+      swipe={id:event.pointerId,x:event.clientX,y:event.clientY};
+    });
+    travelViewer.addEventListener('pointerup',event=>{
+      if(!swipe||swipe.id!==event.pointerId)return;
+      const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;
+      swipe=null;
+      if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))nextPhoto(dx<0?1:-1);
+    });
+    travelViewer.addEventListener('pointercancel',()=>{swipe=null;});
+  }
   document.addEventListener('keydown',event=>{
     if(el('travel-lightbox').open){if(event.key==='ArrowLeft')nextPhoto(-1);if(event.key==='ArrowRight')nextPhoto(1);return;}
     if(view?.isFocused()){if(event.key==='Escape'){event.preventDefault();view.exitDiorama();}return;}
@@ -64896,7 +64959,7 @@ function createAlbumScene(container,{onPhoto,onSwipe,onState,onLayout,getCoverPh
   let swipe=null;
   function picked(event,all=false){const r=canvas.getBoundingClientRect();pointer.set((event.clientX-r.left)/r.width*2-1,-(event.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);scene.updateMatrixWorld(true);const meshes=all?[...entries.values()].filter(item=>item.group.visible).map(item=>item.mesh):[entries.get(current)?.mesh].filter(Boolean);return raycaster.intersectObjects(meshes)[0]||null;}
   function photoAt(event){
-    if(editing||loading||transition||pages[current]?.cover)return null;
+    if(editing||loading||transition)return null;
     const hit=picked(event,true),item=entries.get(current);if(!hit||hit.object!==item?.mesh)return null;
     const x=hit.uv.x*860,y=(1-hit.uv.y)*622;
     return item.rendered.hits.find(photo=>x>=photo.rect[0]&&x<=photo.rect[0]+photo.rect[2]&&y>=photo.rect[1]&&y<=photo.rect[1]+photo.rect[3])||null;
@@ -65273,7 +65336,15 @@ function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,onCoverC
   cropCanvas.onkeydown=event=>{if(!cropState)return;const shifts={ArrowLeft:[-.025,0],ArrowRight:[.025,0],ArrowUp:[0,-.025],ArrowDown:[0,.025]};if(shifts[event.key]){event.preventDefault();const [x,y]=shifts[event.key];cropState.crop.x=Math.max(0,Math.min(1,cropState.crop.x+x));cropState.crop.y=Math.max(0,Math.min(1,cropState.crop.y+y));drawCrop();}};
   el('album-crop-zoom').oninput=()=>{if(cropState){cropState.crop.zoom=+el('album-crop-zoom').value;drawCrop();}};el('album-crop-reset').onclick=()=>{if(cropState){cropState.crop={x:.5,y:.5,zoom:1};el('album-crop-zoom').value=1;drawCrop();}};el('album-crop-apply').onclick=()=>{if(cropState&&draftPhotos[cropState.at]){draftPhotos[cropState.at].crop={...cropState.crop};dirty=true;draftThumbnails();schedulePreview();}el('album-crop').close();};
   el('album-crop-close').onclick=()=>el('album-crop').close();el('album-crop').addEventListener('close',()=>{cropState=null;cropDown=null;});
-  async function open(updateURL=true,{cover=false}={}){if(opened)return true;if(cover)index=0;opened=true;onOpen();page.hidden=false;if(updateURL&&location.hash!=='#album')history.pushState(null,'','#album');if(!view){try{view=createAlbumScene(el('album-stage'),{onPhoto:at=>{const r=pages[index]?.record;if(r)showPhoto(r,at);},onSwipe:dir=>{if(!editing&&!busy){stopAutoplay();changePage(index+dir);}},onState:setBusy,onLayout:bounds=>{page.style.setProperty('--album-book-bottom',`${bounds.bottom}px`);updatePageEdit();},getCoverPhoto:currentCoverPhoto});}catch(e){console.error(e);toast('当前浏览器无法显示 3D，已使用平面阅读模式。');}}view?.setActive(true);timeline();updateInfo();await paint(pages,index);el('album-add').focus({preventScroll:true});return true;}
+  async function open(updateURL=true,{cover=false}={}){if(opened)return true;if(cover)index=0;opened=true;onOpen();page.hidden=false;if(updateURL&&location.hash!=='#album')history.pushState(null,'','#album');if(!view){try{view=createAlbumScene(el('album-stage'),{onPhoto:at=>{
+        const page=pages[index];
+        if(page?.cover){
+          const cover=currentCoverPhoto();
+          if(cover?.src)showPhoto({id:'album-cover',title:'相册封面',date:'',photos:[{src:cover.src}]},0);
+          return;
+        }
+        const r=page?.record;if(r)showPhoto(r,at);
+      },onSwipe:dir=>{if(!editing&&!busy){stopAutoplay();changePage(index+dir);}},onState:setBusy,onLayout:bounds=>{page.style.setProperty('--album-book-bottom',`${bounds.bottom}px`);updatePageEdit();},getCoverPhoto:currentCoverPhoto});}catch(e){console.error(e);toast('当前浏览器无法显示 3D，已使用平面阅读模式。');}}view?.setActive(true);timeline();updateInfo();await paint(pages,index);el('album-add').focus({preventScroll:true});return true;}
   async function close(updateURL=true){if(!opened)return true;if(feedOpen){closeFeed();return true;}if(!await guard())return false;stopAutoplay();resetEditor();opened=false;page.hidden=true;view?.setActive(false);for(const id of ['album-crop','album-gallery','album-lightbox'])el(id).close();galleryGeneration++;if(updateURL&&location.hash==='#album')history.replaceState(null,'',location.pathname+location.search);onClose();return true;}
   el('album-back').onclick=()=>close();el('album-prev').onclick=()=>{stopAutoplay();changePage(index-1);};el('album-next').onclick=()=>{stopAutoplay();changePage(index+1);};el('album-autoplay').onclick=()=>toggleAutoplay();syncAutoplayButton();el('album-year').onchange=renderMonths;el('album-add').onclick=()=>openEditor();
   el('album-feed-open').onclick=()=>openFeed();el('album-feed-back').onclick=()=>closeFeed();
@@ -65281,6 +65352,21 @@ function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,onCoverC
   el('album-editor-delete').onclick=()=>{const r=records.find(item=>item.id===editingId);if(r)removeStory(r);};
   if(el('album-templates'))el('album-templates').onclick=()=>showGallery('templates');el('album-gallery-close').onclick=()=>el('album-gallery').close();el('album-gallery-prev').onclick=()=>{galleryPart--;renderGallery();};el('album-gallery-next').onclick=()=>{galleryPart++;renderGallery();};el('album-gallery').addEventListener('close',()=>galleryGeneration++);
   el('album-lightbox-close').onclick=()=>el('album-lightbox').close();el('album-photo-prev').onclick=()=>nextPhoto(-1);el('album-photo-next').onclick=()=>nextPhoto(1);
+  const lightboxMedia=document.querySelector('#album-lightbox .album-lightbox-media');
+  if(lightboxMedia){
+    let swipe=null;
+    lightboxMedia.addEventListener('pointerdown',event=>{
+      if(event.pointerType==='mouse'&&event.button!==0)return;
+      swipe={id:event.pointerId,x:event.clientX,y:event.clientY};
+    });
+    lightboxMedia.addEventListener('pointerup',event=>{
+      if(!swipe||swipe.id!==event.pointerId)return;
+      const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;
+      swipe=null;
+      if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))nextPhoto(dx<0?1:-1);
+    });
+    lightboxMedia.addEventListener('pointercancel',()=>{swipe=null;});
+  }
 
   document.addEventListener('keydown',event=>{
     if(!opened)return;
@@ -65511,7 +65597,7 @@ function createCinemaApp({compressPhoto,onOpen,onClose,onExport,onImport,onCover
   el('cinema-music-file').onchange=async()=>{
     const file=el('cinema-music-file').files[0];if(!file||!draft||processing)return;
     const token=++generation;dirty=true;processing=true;el('cinema-form').inert=true;el('cinema-save').disabled=true;el('cinema-form-error').hidden=true;
-    try{if(file.size>30*1024*1024)throw new Error('音乐超过 30 MB，请选择小一些的文件。');const fallback={mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg'},type=file.type||fallback[file.name.split('.').pop().toLowerCase()];if(!['audio/mpeg','audio/mp4','audio/x-m4a','audio/wav','audio/x-wav','audio/ogg'].includes(type))throw new Error('请选择 MP3、M4A、WAV 或 OGG 音乐。');await detectHomeMode();let source;if(isHomeMode()){source=await homeUploadFile(file,'music');await checkAudio(source);}else{source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve('data:'+type+';base64,'+String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('读取音乐失败。'));reader.readAsDataURL(file);});await checkAudio(source);}if(token!==generation)return;draft.music={name:file.name.slice(0,180),type,src:source};renderDraft();}
+    try{if(file.size>30*1024*1024)throw new Error('音乐超过 30 MB，请选择小一些的文件。');const fallback={mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg'},type=file.type||fallback[file.name.split('.').pop().toLowerCase()];if(!['audio/mpeg','audio/mp4','audio/x-m4a','audio/wav','audio/x-wav','audio/ogg'].includes(type))throw new Error('请选择 MP3、M4A、WAV 或 OGG 音乐。');await detectHomeMode();let source;if(isHomeMode()){source=await homeUploadFile(file,'music','影院');await checkAudio(source);}else{source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve('data:'+type+';base64,'+String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('读取音乐失败。'));reader.readAsDataURL(file);});await checkAudio(source);}if(token!==generation)return;draft.music={name:file.name.slice(0,180),type,src:source};renderDraft();}
     catch(reason){if(token===generation)error(reason.message||'音乐处理失败。');}
     finally{if(token===generation){processing=false;el('cinema-form').inert=false;el('cinema-save').disabled=false;el('cinema-music-file').value='';}}
   };
@@ -65567,6 +65653,22 @@ function createCinemaApp({compressPhoto,onOpen,onClose,onExport,onImport,onCover
   document.addEventListener('keydown',event=>{if(!opened||event.altKey||event.ctrlKey||event.metaKey)return;if(el('cinema-lightbox')?.open){if(event.key==='ArrowLeft'){event.preventDefault();lightboxStep(-1);}if(event.key==='ArrowRight'){event.preventDefault();lightboxStep(1);}return;}if(modalOpen())return;if(event.key==='ArrowLeft'){event.preventDefault();step(-1);}if(event.key==='ArrowRight'){event.preventDefault();step(1);}if(event.code==='Space'&&event.target.tagName!=='BUTTON'){event.preventDefault();playing?pause():play();}if(event.key==='Escape')close();});
   let touch=null;el('cinema-scene').addEventListener('pointerdown',event=>{if(touch){touch=null;return;}if(event.isPrimary)touch={id:event.pointerId,x:event.clientX,y:event.clientY};});el('cinema-scene').addEventListener('pointercancel',()=>touch=null);el('cinema-scene').addEventListener('pointerup',event=>{const start=touch;touch=null;if(!start||start.id!==event.pointerId||!opened||modalOpen()||el('cinema-lightbox')?.open)return;const dx=event.clientX-start.x,dy=event.clientY-start.y;if(swipePhotos&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5){step(dx<0?1:-1);return;}if(Math.abs(dx)<12&&Math.abs(dy)<12)lightboxOpen(index);});
   el('cinema-lightbox-close').onclick=()=>el('cinema-lightbox').close();
+  const cinemaViewer=el('cinema-lightbox');
+  if(cinemaViewer){
+    let swipe=null;
+    cinemaViewer.addEventListener('pointerdown',event=>{
+      if(event.target.closest('button'))return;
+      if(event.pointerType==='mouse'&&event.button!==0)return;
+      swipe={id:event.pointerId,x:event.clientX,y:event.clientY};
+    });
+    cinemaViewer.addEventListener('pointerup',event=>{
+      if(!swipe||swipe.id!==event.pointerId)return;
+      const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;
+      swipe=null;
+      if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))lightboxStep(dx<0?1:-1);
+    });
+    cinemaViewer.addEventListener('pointercancel',()=>{swipe=null;});
+  }
   el('cinema-lightbox-prev').onclick=()=>lightboxStep(-1);
   el('cinema-lightbox-next').onclick=()=>lightboxStep(1);
   el('cinema-lightbox').addEventListener('click',event=>{if(event.target===el('cinema-lightbox'))el('cinema-lightbox').close();});
@@ -65582,12 +65684,65 @@ function createStudioApp({onOpen,onClose}){
   installDateSelect('studio-date');
   const PENCIL='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.6 14.4 4.5 10.7 12.8 2.4a1.5 1.5 0 0 1 2.1 0l1.6 1.6a1.5 1.5 0 0 1 0 2.1l-8.3 8.3-3.8.9z"/><path d="m11.2 4 3.9 3.9"/></svg>';
   let record=null,opened=false,loaded=false,processing=false,saving=false,generation=0,index=-1,toastTimer=0,writeQueue=Promise.resolve(),draft=null,editIndex=-1,posterTask=0;
-  const ready=studioLoad().then(value=>{record=value;loaded=true;}).catch(()=>{loaded=false;});
+  const ready=studioLoad().then(value=>{record=value?{...value,videos:sortVideos(value.videos)}:value;loaded=true;}).catch(()=>{loaded=false;});
   function toast(message){const node=el('toast');node.textContent=message;node.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove('show'),3500);}
   function write(value){const task=writeQueue.then(()=>studioSave(value));writeQueue=task.catch(()=>{});return task;}
   function videos(){return record?.videos||[];}
+  function sortVideos(list){
+    return [...list].sort((a,b)=>{
+      const ad=a.date||'',bd=b.date||'';
+      if(ad!==bd)return bd.localeCompare(ad);
+      const at=a.createdAt||'',bt=b.createdAt||'';
+      if(at!==bt)return bt.localeCompare(at);
+      return 0;
+    });
+  }
   function status(text){el('status').textContent=text||'';}
   function today(){const now=new Date();return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;}
+  function dateValue(date){
+    if(!(date instanceof Date)||Number.isNaN(date.getTime()))return '';
+    const year=date.getFullYear();
+    if(year<1970||year>2100)return '';
+    return `${year}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+  }
+  function findMvhd(bytes){
+    for(let i=0;i+12<bytes.length;i++){
+      if(bytes[i]===0x6d&&bytes[i+1]===0x76&&bytes[i+2]===0x68&&bytes[i+3]===0x64)return i;
+    }
+    return -1;
+  }
+  async function videoDate(file){
+    const named=(file.name||'').match(/(20\d{2})[-_.]?(\d{2})[-_.]?(\d{2})/);
+    const fallback=()=>{
+      if(named){
+        const date=new Date(Number(named[1]),Number(named[2])-1,Number(named[3]));
+        if(date.getMonth()===Number(named[2])-1&&date.getDate()===Number(named[3]))return dateValue(date);
+      }
+      return dateValue(new Date(file.lastModified||Date.now()))||today();
+    };
+    try{
+      const size=file.size||0;
+      const chunks=[[0,Math.min(size,2*1024*1024)]];
+      if(size>4*1024*1024)chunks.push([Math.max(0,size-4*1024*1024),size]);
+      for(const [start,end] of chunks){
+        if(end<=start)continue;
+        const buffer=await file.slice(start,end).arrayBuffer();
+        const bytes=new Uint8Array(buffer);
+        const pos=findMvhd(bytes);
+        if(pos<0||pos+12>bytes.length)continue;
+        const view=new DataView(buffer);
+        const version=view.getUint8(pos+4);
+        let seconds=0;
+        if(version===1&&pos+16<=bytes.length)seconds=Number(view.getBigUint64(pos+8));
+        else if(version===0)seconds=view.getUint32(pos+8);
+        if(!seconds)continue;
+        const date=new Date(Date.UTC(1904,0,1)+seconds*1000);
+        const value=dateValue(date);
+        if(value)return value;
+      }
+    }catch{}
+    return fallback();
+  }
   function displayTitle(item){
     const title=(item.title||'').trim();
     if(title)return title;
@@ -65608,7 +65763,7 @@ function createStudioApp({onOpen,onClose}){
       if(item.poster){const img=document.createElement('img');img.src=item.poster;img.alt='';thumb.append(img);}
       const play=document.createElement('span');play.className='studio-play';play.setAttribute('aria-hidden','true');
       const name=document.createElement('strong');name.textContent=label;
-      const meta=document.createElement('small');meta.textContent=displayDate(item);
+      const meta=document.createElement('small');meta.textContent=[displayDate(item),item.place||''].filter(Boolean).join(' · ');
       const edit=document.createElement('button');edit.type='button';edit.className='studio-card-edit';edit.setAttribute('aria-label',`编辑 ${label}`);edit.innerHTML=PENCIL;
       thumb.append(play);open.append(thumb,name,meta);open.onclick=()=>openPlayer(i);edit.onclick=()=>openEditor(i);card.append(open,edit);grid.append(card);
     });
@@ -65619,7 +65774,10 @@ function createStudioApp({onOpen,onClose}){
     if(!list.length){closePlayer();return;}
     index=Math.max(0,Math.min(index,list.length-1));
     const item=list[index];
-    player.hidden=false;videoEl.src=item.src;el('player-name').textContent=`${index+1} / ${list.length}  ${displayTitle(item)}`;
+    player.hidden=false;videoEl.src=item.src;
+    const info=[displayDate(item),item.place||''].filter(Boolean).join(' · ');
+    el('player-title').textContent=displayTitle(item);
+    el('player-meta').textContent=`第 ${index+1} / ${list.length} 段${info?' · '+info:''}`;
     el('prev').disabled=index<=0;el('next').disabled=index>=list.length-1;
   }
   function openPlayer(i){if(!editor.hidden)return;index=i;showPlayer();videoEl.play().catch(()=>{});}
@@ -65627,11 +65785,11 @@ function createStudioApp({onOpen,onClose}){
   function paintCover(src){const img=el('draft-cover');el('upload').classList.toggle('has-cover',!!src);el('upload-label').textContent=src?'更换视频':'上传视频';el('upload').setAttribute('aria-label',src?'更换视频':'上传视频');if(src){img.hidden=false;img.src=src;}else{img.hidden=true;img.removeAttribute('src');}}
   function editorDirty(){
     if(editor.hidden)return false;
-    const title=el('title').value.trim(),date=el('date').value;
-    if(editIndex<0)return !!(draft?.src||title||date!==today());
+    const title=el('title').value.trim(),date=el('date').value,place=el('place').value.trim();
+    if(editIndex<0)return !!(draft?.src||title||place||date!==today());
     const item=videos()[editIndex];
     if(!item)return true;
-    return title!==fieldTitle(item)||date!==(item.date||'')||(!!draft&&draft.src!==item.src);
+    return title!==fieldTitle(item)||date!==(item.date||'')||place!==(item.place||'')||(!!draft&&draft.src!==item.src);
   }
   function closePlayer(){index=-1;player.hidden=true;videoEl.pause();videoEl.removeAttribute('src');videoEl.load();}
   function capturePoster(src){
@@ -65687,28 +65845,27 @@ function createStudioApp({onOpen,onClose}){
     const type=videoType(file);
     if(!type.startsWith('video/'))throw new Error('请选择视频文件（MP4 / WebM / OGG / MOV）。');
     await detectHomeMode();
-    if(!isHomeMode()&&file.size>11*1024*1024)throw new Error('这段视频超过 11 MB，浏览器里请选短一些的。');
-    if(isHomeMode()&&file.size>80*1024*1024)throw new Error('这段视频超过 80 MB，请选短一些的。');
-    let src=isHomeMode()?await homeUploadFile(file,'videos'):await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('无法读取这个视频文件。'));reader.readAsDataURL(file);});
+    const date=await videoDate(file);
+    let src=isHomeMode()?await homeUploadFile(file,'videos','录音台'):await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('无法读取这个视频文件。'));reader.readAsDataURL(file);});
     src=typedSource(src,type);
     if(!isMediaRef(src,'video'))throw new Error('视频太大，无法保存。请换一段更短的 MP4 或 WebM。');
     let duration=0;try{duration=await probeVideo(src);}catch{duration=0;}
     const poster=await capturePoster(src);
-    return {type,size:file.size,src,poster,...(duration>0?{duration}:{})};
+    return {type,date,size:file.size,src,poster,...(duration>0?{duration}:{})};
   }
   function editorError(message){const node=el('editor-error');node.hidden=!message;node.textContent=message||'';}
-  function hideEditor(){draft=null;editIndex=-1;editor.hidden=true;el('title').value='';editorError('');paintCover('');}
+  function hideEditor(){draft=null;editIndex=-1;editor.hidden=true;el('title').value='';el('place').value='';editorError('');paintCover('');}
   function openEditor(i){
     if(!loaded||processing||saving){toast(loaded?'请稍候，正在处理视频。':'本地存储尚未就绪。');return;}
     closePlayer();
     const item=i>=0?videos()[i]:null;
     editIndex=item?i:-1;draft=item?{...item}:null;editor.hidden=false;
     el('editor-title').textContent=item?'编辑视频':'添加视频';
-    el('title').value=fieldTitle(item);el('date').value=item?.date||today();el('draft-delete').hidden=!item;editorError('');paintCover(item?.poster||'');
+    el('title').value=fieldTitle(item);el('date').value=item?.date||today();el('place').value=item?.place||'';el('draft-delete').hidden=!item;editorError('');paintCover(item?.poster||'');
     if(item&&!item.poster)capturePoster(item.src).then(poster=>{if(poster&&editIndex===i&&editor.hidden===false&&(!draft||draft.src===item.src)){draft={...draft,poster};paintCover(poster);}});
   }
   async function saveList(nextVideos){
-    const next=validStudio({id:'studio-videos',videos:nextVideos.slice(0,MAX),updatedAt:new Date().toISOString()});
+    const next=validStudio({id:'studio-videos',videos:sortVideos(nextVideos).slice(0,MAX),updatedAt:new Date().toISOString()});
     await write(next);record=next;render();
   }
   async function fillMissingPosters(){
@@ -65731,7 +65888,7 @@ function createStudioApp({onOpen,onClose}){
   el('files').onchange=async()=>{
     const file=el('files').files[0];el('files').value='';if(!file||processing||editor.hidden)return;
     const token=++generation;processing=true;el('draft-save').disabled=true;editorError('正在读取视频…');
-    try{const item=await readVideo(file);if(token!==generation||editor.hidden)return;draft={...(draft||{}),...item};paintCover(item.poster);editorError('');}
+    try{const item=await readVideo(file);if(token!==generation||editor.hidden)return;draft={...(draft||{}),...item};if(item.date&&(editIndex<0||el('date').value===today()))el('date').value=item.date;paintCover(item.poster);editorError('');}
     catch(error){if(token===generation)editorError(error.message||'视频读取失败，请重试。');}
     finally{if(token===generation){processing=false;el('draft-save').disabled=false;}}
   };
@@ -65750,11 +65907,12 @@ function createStudioApp({onOpen,onClose}){
     const title=el('title').value.trim();
     if(!title){editorError('请填写名称。');el('title').focus();return;}
     const date=el('date').value;
+    const place=el('place').value.trim();
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){editorError('请选择时间。');return;}
     saving=true;el('draft-save').disabled=true;editorError('');
     try{
       const current=editIndex>=0?videos()[editIndex]:null;
-      const item={...current,...draft,name:title,title,date};
+      const item={...current,...draft,name:title,title,date,place,createdAt:current?.createdAt||new Date().toISOString()};
       if(!item.poster&&current?.poster)item.poster=current.poster;
       const next=editIndex>=0?videos().map((video,i)=>i===editIndex?item:video):[...videos(),item];
       await saveList(next);hideEditor();status(`已保存 ${videos().length} 段视频`);toast(current?'修改已保存':'视频已保存');
@@ -65830,6 +65988,7 @@ function createGumballApp({onOpen,onClose}){
     opened=true;
     if(!frame.src||frame.src==='about:blank')frame.src='gumball.html?embed=1&v=5';
     page.hidden=false;onOpen?.();
+    tell({type:'gumball-selection-reset'});
   }
   async function close(updateURL=true){
     if(!opened)return true;
@@ -66194,30 +66353,42 @@ function openForm(objectId,record=null){
   $('modal-title').textContent=record?'编辑回忆':'添加回忆';$('delete-memory').hidden=!record;$('save-memory').disabled=false;$('save-memory').firstElementChild.textContent='保存';$('form-error').hidden=true;showDraftPhoto();memoryDirty=false;$('memory-dialog').showModal();setTimeout(()=>$('memory-title').focus(),0);
 }
 function formError(message){$('form-error').textContent=message;$('form-error').hidden=false;}
-async function compressPhoto(file){
-  const okType=['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(file.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name||'');
-  if(!okType)throw new Error('请选择 JPG、PNG、WebP 或 HEIC 照片。');
-  if(file.size>20*1024*1024)throw new Error('这张照片超过 20 MB，请选择小一些的照片。');
+function fileToDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result));
+    reader.onerror=()=>reject(new Error('无法读取这张照片。'));
+    reader.readAsDataURL(file);
+  });
+}
+async function heicToJpeg(file){
   const url=URL.createObjectURL(file),img=new Image();
   try{
     img.src=url;await img.decode();
-    const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+    const scale=Math.min(1,2200/Math.max(img.naturalWidth,img.naturalHeight));
     const canvas=document.createElement('canvas');
     canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
     canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
     const ctx=canvas.getContext('2d');ctx.fillStyle='#fffcf3';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    const dataUrl=canvas.toDataURL('image/jpeg',.88);
-    await detectHomeMode();
-    if(isHomeMode())return await homeUploadDataUrl(dataUrl,'photos');
-    return dataUrl;
-  }catch(error){
-    if(error&&error.message&&!error.message.includes('无法读取'))throw error;
-    throw new Error('无法读取这张照片。若是 HEIC，可先在系统里转成 JPG 再试。');
+    return canvas.toDataURL('image/jpeg',.92);
+  }catch{
+    throw new Error('无法读取这张 HEIC 照片，请先在系统里转成 JPG 再试。');
   }finally{URL.revokeObjectURL(url);}
+}
+async function compressPhoto(file, feature='未分类'){
+  const okType=['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(file.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name||'');
+  if(!okType)throw new Error('请选择 JPG、PNG、WebP 或 HEIC 照片。');
+  const heic=/heic|heif/i.test(file.type||'')||/\.(heic|heif)$/i.test(file.name||'');
+  await detectHomeMode();
+  if(isHomeMode()){
+    if(!heic)return await homeUploadFile(file,'photos',feature);
+    return await homeUploadDataUrl(await heicToJpeg(file),'photos',feature);
+  }
+  return heic?await heicToJpeg(file):await fileToDataUrl(file);
 }
 $('memory-form').addEventListener('input',()=>memoryDirty=true);
 $('memory-photo').onchange=()=>{memoryDirty=true;const file=$('memory-photo').files[0];if(!file)return;const generation=++photoGeneration;$('form-error').hidden=true;$('save-memory').disabled=true;
-  photoTask=compressPhoto(file).then(photo=>{if(generation===photoGeneration){draftPhoto=photo;showDraftPhoto();}return photo;}).catch(error=>{if(generation===photoGeneration)formError(error.message);return null;}).finally(()=>{if(generation===photoGeneration){$('save-memory').disabled=memorySaving;photoTask=null;$('memory-photo').value='';}});
+  photoTask=compressPhoto(file,'回忆墙').then(photo=>{if(generation===photoGeneration){draftPhoto=photo;showDraftPhoto();}return photo;}).catch(error=>{if(generation===photoGeneration)formError(error.message);return null;}).finally(()=>{if(generation===photoGeneration){$('save-memory').disabled=memorySaving;photoTask=null;$('memory-photo').value='';}});
 };
 $('remove-photo').onclick=e=>{e.preventDefault();e.stopPropagation();memoryDirty=true;photoGeneration++;photoTask=null;draftPhoto=null;$('memory-photo').value='';$('save-memory').disabled=false;showDraftPhoto();};
 $('memory-form').onsubmit=async e=>{
@@ -66342,10 +66513,10 @@ function restoreRoom(){
   if(pageTransition?.isActive()||openingApp?.isActive()||travelApp?.isOpen()||albumApp?.isOpen()||cinemaApp?.isOpen()||studioApp?.isOpen()||gumballApp?.isOpen())return;
   $('app').hidden=false;updateMapPins();roomView?.setActive(true);
 }
-travelApp=createTravelApp({compressPhoto,icon,onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
+travelApp=createTravelApp({compressPhoto:file=>compressPhoto(file,'足迹'),icon,onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
 travelApp.ready.then(updateMapPins);
-albumApp=createAlbumApp({compressPhoto,onCoverChange:(pages,coverPhoto)=>{albumRoomPages=pages;return roomView?.setAlbumPages(pages,coverPhoto);},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
-cinemaApp=createCinemaApp({compressPhoto,onCoverChange:src=>roomView?.setProjectionPhoto(src),getRoomPhotos:async()=>{await memoryReady;return memories;},getAlbumPages:async()=>{await albumApp.ready;return albumRoomPages;},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
+albumApp=createAlbumApp({compressPhoto:file=>compressPhoto(file,'相册'),onCoverChange:(pages,coverPhoto)=>{albumRoomPages=pages;return roomView?.setAlbumPages(pages,coverPhoto);},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
+cinemaApp=createCinemaApp({compressPhoto:file=>compressPhoto(file,'影院'),onCoverChange:src=>roomView?.setProjectionPhoto(src),getRoomPhotos:async()=>{await memoryReady;return memories;},getAlbumPages:async()=>{await albumApp.ready;return albumRoomPages;},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
 studioApp=createStudioApp({onOpen:hideRoomForPage,onClose:restoreRoom});
 gumballApp=createGumballApp({onOpen:hideRoomForPage,onClose:restoreRoom});
 pageTransition=createPageTransition({room:roomView,home:$('app'),hideHome:()=>hideRoomForPage(true)});

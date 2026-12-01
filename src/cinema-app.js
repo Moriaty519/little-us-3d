@@ -129,7 +129,7 @@ export function createCinemaApp({compressPhoto,onOpen,onClose,onExport,onImport,
   el('cinema-music-file').onchange=async()=>{
     const file=el('cinema-music-file').files[0];if(!file||!draft||processing)return;
     const token=++generation;dirty=true;processing=true;el('cinema-form').inert=true;el('cinema-save').disabled=true;el('cinema-form-error').hidden=true;
-    try{if(file.size>30*1024*1024)throw new Error('音乐超过 30 MB，请选择小一些的文件。');const fallback={mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg'},type=file.type||fallback[file.name.split('.').pop().toLowerCase()];if(!['audio/mpeg','audio/mp4','audio/x-m4a','audio/wav','audio/x-wav','audio/ogg'].includes(type))throw new Error('请选择 MP3、M4A、WAV 或 OGG 音乐。');await detectHomeMode();let source;if(isHomeMode()){source=await homeUploadFile(file,'music');await checkAudio(source);}else{source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve('data:'+type+';base64,'+String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('读取音乐失败。'));reader.readAsDataURL(file);});await checkAudio(source);}if(token!==generation)return;draft.music={name:file.name.slice(0,180),type,src:source};renderDraft();}
+    try{if(file.size>30*1024*1024)throw new Error('音乐超过 30 MB，请选择小一些的文件。');const fallback={mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg'},type=file.type||fallback[file.name.split('.').pop().toLowerCase()];if(!['audio/mpeg','audio/mp4','audio/x-m4a','audio/wav','audio/x-wav','audio/ogg'].includes(type))throw new Error('请选择 MP3、M4A、WAV 或 OGG 音乐。');await detectHomeMode();let source;if(isHomeMode()){source=await homeUploadFile(file,'music','影院');await checkAudio(source);}else{source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve('data:'+type+';base64,'+String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('读取音乐失败。'));reader.readAsDataURL(file);});await checkAudio(source);}if(token!==generation)return;draft.music={name:file.name.slice(0,180),type,src:source};renderDraft();}
     catch(reason){if(token===generation)error(reason.message||'音乐处理失败。');}
     finally{if(token===generation){processing=false;el('cinema-form').inert=false;el('cinema-save').disabled=false;el('cinema-music-file').value='';}}
   };
@@ -185,6 +185,22 @@ export function createCinemaApp({compressPhoto,onOpen,onClose,onExport,onImport,
   document.addEventListener('keydown',event=>{if(!opened||event.altKey||event.ctrlKey||event.metaKey)return;if(el('cinema-lightbox')?.open){if(event.key==='ArrowLeft'){event.preventDefault();lightboxStep(-1);}if(event.key==='ArrowRight'){event.preventDefault();lightboxStep(1);}return;}if(modalOpen())return;if(event.key==='ArrowLeft'){event.preventDefault();step(-1);}if(event.key==='ArrowRight'){event.preventDefault();step(1);}if(event.code==='Space'&&event.target.tagName!=='BUTTON'){event.preventDefault();playing?pause():play();}if(event.key==='Escape')close();});
   let touch=null;el('cinema-scene').addEventListener('pointerdown',event=>{if(touch){touch=null;return;}if(event.isPrimary)touch={id:event.pointerId,x:event.clientX,y:event.clientY};});el('cinema-scene').addEventListener('pointercancel',()=>touch=null);el('cinema-scene').addEventListener('pointerup',event=>{const start=touch;touch=null;if(!start||start.id!==event.pointerId||!opened||modalOpen()||el('cinema-lightbox')?.open)return;const dx=event.clientX-start.x,dy=event.clientY-start.y;if(swipePhotos&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5){step(dx<0?1:-1);return;}if(Math.abs(dx)<12&&Math.abs(dy)<12)lightboxOpen(index);});
   el('cinema-lightbox-close').onclick=()=>el('cinema-lightbox').close();
+  const cinemaViewer=el('cinema-lightbox');
+  if(cinemaViewer){
+    let swipe=null;
+    cinemaViewer.addEventListener('pointerdown',event=>{
+      if(event.target.closest('button'))return;
+      if(event.pointerType==='mouse'&&event.button!==0)return;
+      swipe={id:event.pointerId,x:event.clientX,y:event.clientY};
+    });
+    cinemaViewer.addEventListener('pointerup',event=>{
+      if(!swipe||swipe.id!==event.pointerId)return;
+      const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;
+      swipe=null;
+      if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))lightboxStep(dx<0?1:-1);
+    });
+    cinemaViewer.addEventListener('pointercancel',()=>{swipe=null;});
+  }
   el('cinema-lightbox-prev').onclick=()=>lightboxStep(-1);
   el('cinema-lightbox-next').onclick=()=>lightboxStep(1);
   el('cinema-lightbox').addEventListener('click',event=>{if(event.target===el('cinema-lightbox'))el('cinema-lightbox').close();});

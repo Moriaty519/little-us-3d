@@ -4,7 +4,7 @@ import { createOpening } from './opening.js';
 import { createRoom } from './scene.js';
 import { confirmAction,installDateSelect,modalOpen } from './ui.js';
 import { memoryLoad, memorySave, memoryRemove, validBackup, detectHomeMode, isHomeMode } from './storage.js';
-import { homeUploadDataUrl } from './home-store.js';
+import { homeUploadDataUrl, homeUploadFile } from './home-store.js';
 import { createAlbumApp } from './album-app.js';
 import { createTravelApp } from './travel-app.js';
 import { validFullBackup, mergeRecords, saveFullBackup, CITY_BY_ID } from './travel-storage.js';
@@ -85,30 +85,42 @@ function openForm(objectId,record=null){
   $('modal-title').textContent=record?'编辑回忆':'添加回忆';$('delete-memory').hidden=!record;$('save-memory').disabled=false;$('save-memory').firstElementChild.textContent='保存';$('form-error').hidden=true;showDraftPhoto();memoryDirty=false;$('memory-dialog').showModal();setTimeout(()=>$('memory-title').focus(),0);
 }
 function formError(message){$('form-error').textContent=message;$('form-error').hidden=false;}
-async function compressPhoto(file){
-  const okType=['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(file.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name||'');
-  if(!okType)throw new Error('请选择 JPG、PNG、WebP 或 HEIC 照片。');
-  if(file.size>20*1024*1024)throw new Error('这张照片超过 20 MB，请选择小一些的照片。');
+function fileToDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(String(reader.result));
+    reader.onerror=()=>reject(new Error('无法读取这张照片。'));
+    reader.readAsDataURL(file);
+  });
+}
+async function heicToJpeg(file){
   const url=URL.createObjectURL(file),img=new Image();
   try{
     img.src=url;await img.decode();
-    const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+    const scale=Math.min(1,2200/Math.max(img.naturalWidth,img.naturalHeight));
     const canvas=document.createElement('canvas');
     canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
     canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
     const ctx=canvas.getContext('2d');ctx.fillStyle='#fffcf3';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
-    const dataUrl=canvas.toDataURL('image/jpeg',.88);
-    await detectHomeMode();
-    if(isHomeMode())return await homeUploadDataUrl(dataUrl,'photos');
-    return dataUrl;
-  }catch(error){
-    if(error&&error.message&&!error.message.includes('无法读取'))throw error;
-    throw new Error('无法读取这张照片。若是 HEIC，可先在系统里转成 JPG 再试。');
+    return canvas.toDataURL('image/jpeg',.92);
+  }catch{
+    throw new Error('无法读取这张 HEIC 照片，请先在系统里转成 JPG 再试。');
   }finally{URL.revokeObjectURL(url);}
+}
+async function compressPhoto(file, feature='未分类'){
+  const okType=['image/jpeg','image/png','image/webp','image/heic','image/heif'].includes(file.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name||'');
+  if(!okType)throw new Error('请选择 JPG、PNG、WebP 或 HEIC 照片。');
+  const heic=/heic|heif/i.test(file.type||'')||/\.(heic|heif)$/i.test(file.name||'');
+  await detectHomeMode();
+  if(isHomeMode()){
+    if(!heic)return await homeUploadFile(file,'photos',feature);
+    return await homeUploadDataUrl(await heicToJpeg(file),'photos',feature);
+  }
+  return heic?await heicToJpeg(file):await fileToDataUrl(file);
 }
 $('memory-form').addEventListener('input',()=>memoryDirty=true);
 $('memory-photo').onchange=()=>{memoryDirty=true;const file=$('memory-photo').files[0];if(!file)return;const generation=++photoGeneration;$('form-error').hidden=true;$('save-memory').disabled=true;
-  photoTask=compressPhoto(file).then(photo=>{if(generation===photoGeneration){draftPhoto=photo;showDraftPhoto();}return photo;}).catch(error=>{if(generation===photoGeneration)formError(error.message);return null;}).finally(()=>{if(generation===photoGeneration){$('save-memory').disabled=memorySaving;photoTask=null;$('memory-photo').value='';}});
+  photoTask=compressPhoto(file,'回忆墙').then(photo=>{if(generation===photoGeneration){draftPhoto=photo;showDraftPhoto();}return photo;}).catch(error=>{if(generation===photoGeneration)formError(error.message);return null;}).finally(()=>{if(generation===photoGeneration){$('save-memory').disabled=memorySaving;photoTask=null;$('memory-photo').value='';}});
 };
 $('remove-photo').onclick=e=>{e.preventDefault();e.stopPropagation();memoryDirty=true;photoGeneration++;photoTask=null;draftPhoto=null;$('memory-photo').value='';$('save-memory').disabled=false;showDraftPhoto();};
 $('memory-form').onsubmit=async e=>{
@@ -233,10 +245,10 @@ function restoreRoom(){
   if(pageTransition?.isActive()||openingApp?.isActive()||travelApp?.isOpen()||albumApp?.isOpen()||cinemaApp?.isOpen()||studioApp?.isOpen()||gumballApp?.isOpen())return;
   $('app').hidden=false;updateMapPins();roomView?.setActive(true);
 }
-travelApp=createTravelApp({compressPhoto,icon,onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
+travelApp=createTravelApp({compressPhoto:file=>compressPhoto(file,'足迹'),icon,onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
 travelApp.ready.then(updateMapPins);
-albumApp=createAlbumApp({compressPhoto,onCoverChange:(pages,coverPhoto)=>{albumRoomPages=pages;return roomView?.setAlbumPages(pages,coverPhoto);},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
-cinemaApp=createCinemaApp({compressPhoto,onCoverChange:src=>roomView?.setProjectionPhoto(src),getRoomPhotos:async()=>{await memoryReady;return memories;},getAlbumPages:async()=>{await albumApp.ready;return albumRoomPages;},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
+albumApp=createAlbumApp({compressPhoto:file=>compressPhoto(file,'相册'),onCoverChange:(pages,coverPhoto)=>{albumRoomPages=pages;return roomView?.setAlbumPages(pages,coverPhoto);},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
+cinemaApp=createCinemaApp({compressPhoto:file=>compressPhoto(file,'影院'),onCoverChange:src=>roomView?.setProjectionPhoto(src),getRoomPhotos:async()=>{await memoryReady;return memories;},getAlbumPages:async()=>{await albumApp.ready;return albumRoomPages;},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
 studioApp=createStudioApp({onOpen:hideRoomForPage,onClose:restoreRoom});
 gumballApp=createGumballApp({onOpen:hideRoomForPage,onClose:restoreRoom});
 pageTransition=createPageTransition({room:roomView,home:$('app'),hideHome:()=>hideRoomForPage(true)});

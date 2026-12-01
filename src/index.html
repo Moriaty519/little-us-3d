@@ -44,6 +44,7 @@
   <section id="travel-page" hidden aria-label="我们的足迹地图">
     <header class="travel-topbar"><button id="travel-back" class="travel-soft-button album-icon-btn" aria-label="返回小屋"><span data-icon="back"></span></button><h1>足迹</h1><div class="travel-top-actions"><button id="travel-add" class="travel-primary"><span data-icon="plus"></span>添加足迹</button></div></header>
     <div id="travel-map-stage" class="travel-map-stage"><p id="travel-map-loading">加载中…</p></div>
+    <div id="travel-walk" class="travel-walk"><span>我们一起走过了</span><b id="travel-walk-count">0</b><span>个城市</span></div>
     <button id="travel-focus-back" class="travel-focus-back album-icon-btn" aria-label="返回地图" hidden><span data-icon="back"></span></button>
     <div id="travel-drawer-overlay" class="travel-drawer-overlay" hidden></div>
     <aside class="travel-sidebar" id="travel-sidebar" aria-label="城市与足迹记录" aria-hidden="true" inert>
@@ -100,6 +101,7 @@
         <button type="button" id="studio-upload" class="studio-upload" aria-label="上传视频"><img id="studio-draft-cover" alt="" hidden><span id="studio-upload-hint"><span data-icon="plus"></span><span id="studio-upload-label">上传视频</span></span></button>
         <label class="studio-field">名称<input id="studio-title" maxlength="40" placeholder="给这段视频起个名字"></label>
         <label class="studio-field">时间<input id="studio-date" type="date" aria-label="时间"></label>
+        <label class="studio-field">地点<input id="studio-place" maxlength="60" placeholder="例如：青岛 · 栈桥"></label>
         <p id="studio-editor-error" role="alert" hidden></p>
         <div class="studio-editor-actions"><button type="button" id="studio-draft-delete" class="travel-soft-button" hidden>删除</button><button type="submit" id="studio-draft-save" class="travel-primary">保存</button></div>
       </form>
@@ -110,7 +112,7 @@
     <div id="studio-player" class="studio-player" hidden>
       <button id="studio-player-close" class="close-button" aria-label="关闭视频" data-icon="close"></button>
       <video id="studio-video" controls playsinline></video>
-      <div class="studio-player-bar"><button id="studio-prev" type="button">← 上一条</button><span id="studio-player-name"></span><button id="studio-next" type="button">下一条 →</button><button id="studio-player-edit" type="button">编辑</button><button id="studio-delete" type="button">删除</button></div>
+      <div class="studio-player-bar"><div class="studio-player-info"><strong id="studio-player-title"></strong><span id="studio-player-meta"></span></div><div class="studio-player-actions"><button id="studio-prev" type="button">← 上一条</button><button id="studio-next" type="button">下一条 →</button><button id="studio-player-edit" type="button">编辑</button><button id="studio-delete" type="button">删除</button></div></div>
     </div>
     <div id="studio-toast" role="status" aria-live="polite"></div>
   </section>

@@ -136,7 +136,7 @@ export function createAlbumScene(container,{onPhoto,onSwipe,onState,onLayout,get
   let swipe=null;
   function picked(event,all=false){const r=canvas.getBoundingClientRect();pointer.set((event.clientX-r.left)/r.width*2-1,-(event.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);scene.updateMatrixWorld(true);const meshes=all?[...entries.values()].filter(item=>item.group.visible).map(item=>item.mesh):[entries.get(current)?.mesh].filter(Boolean);return raycaster.intersectObjects(meshes)[0]||null;}
   function photoAt(event){
-    if(editing||loading||transition||pages[current]?.cover)return null;
+    if(editing||loading||transition)return null;
     const hit=picked(event,true),item=entries.get(current);if(!hit||hit.object!==item?.mesh)return null;
     const x=hit.uv.x*860,y=(1-hit.uv.y)*622;
     return item.rendered.hits.find(photo=>x>=photo.rect[0]&&x<=photo.rect[0]+photo.rect[2]&&y>=photo.rect[1]&&y<=photo.rect[1]+photo.rect[3])||null;

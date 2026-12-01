@@ -7,6 +7,7 @@ export function createGumballApp({onOpen,onClose}){
     opened=true;
     if(!frame.src||frame.src==='about:blank')frame.src='gumball.html?embed=1&v=5';
     page.hidden=false;onOpen?.();
+    tell({type:'gumball-selection-reset'});
   }
   async function close(updateURL=true){
     if(!opened)return true;

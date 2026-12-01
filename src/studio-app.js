@@ -9,12 +9,65 @@ export function createStudioApp({onOpen,onClose}){
   installDateSelect('studio-date');
   const PENCIL='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.6 14.4 4.5 10.7 12.8 2.4a1.5 1.5 0 0 1 2.1 0l1.6 1.6a1.5 1.5 0 0 1 0 2.1l-8.3 8.3-3.8.9z"/><path d="m11.2 4 3.9 3.9"/></svg>';
   let record=null,opened=false,loaded=false,processing=false,saving=false,generation=0,index=-1,toastTimer=0,writeQueue=Promise.resolve(),draft=null,editIndex=-1,posterTask=0;
-  const ready=studioLoad().then(value=>{record=value;loaded=true;}).catch(()=>{loaded=false;});
+  const ready=studioLoad().then(value=>{record=value?{...value,videos:sortVideos(value.videos)}:value;loaded=true;}).catch(()=>{loaded=false;});
   function toast(message){const node=el('toast');node.textContent=message;node.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove('show'),3500);}
   function write(value){const task=writeQueue.then(()=>studioSave(value));writeQueue=task.catch(()=>{});return task;}
   function videos(){return record?.videos||[];}
+  function sortVideos(list){
+    return [...list].sort((a,b)=>{
+      const ad=a.date||'',bd=b.date||'';
+      if(ad!==bd)return bd.localeCompare(ad);
+      const at=a.createdAt||'',bt=b.createdAt||'';
+      if(at!==bt)return bt.localeCompare(at);
+      return 0;
+    });
+  }
   function status(text){el('status').textContent=text||'';}
   function today(){const now=new Date();return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;}
+  function dateValue(date){
+    if(!(date instanceof Date)||Number.isNaN(date.getTime()))return '';
+    const year=date.getFullYear();
+    if(year<1970||year>2100)return '';
+    return `${year}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+  }
+  function findMvhd(bytes){
+    for(let i=0;i+12<bytes.length;i++){
+      if(bytes[i]===0x6d&&bytes[i+1]===0x76&&bytes[i+2]===0x68&&bytes[i+3]===0x64)return i;
+    }
+    return -1;
+  }
+  async function videoDate(file){
+    const named=(file.name||'').match(/(20\d{2})[-_.]?(\d{2})[-_.]?(\d{2})/);
+    const fallback=()=>{
+      if(named){
+        const date=new Date(Number(named[1]),Number(named[2])-1,Number(named[3]));
+        if(date.getMonth()===Number(named[2])-1&&date.getDate()===Number(named[3]))return dateValue(date);
+      }
+      return dateValue(new Date(file.lastModified||Date.now()))||today();
+    };
+    try{
+      const size=file.size||0;
+      const chunks=[[0,Math.min(size,2*1024*1024)]];
+      if(size>4*1024*1024)chunks.push([Math.max(0,size-4*1024*1024),size]);
+      for(const [start,end] of chunks){
+        if(end<=start)continue;
+        const buffer=await file.slice(start,end).arrayBuffer();
+        const bytes=new Uint8Array(buffer);
+        const pos=findMvhd(bytes);
+        if(pos<0||pos+12>bytes.length)continue;
+        const view=new DataView(buffer);
+        const version=view.getUint8(pos+4);
+        let seconds=0;
+        if(version===1&&pos+16<=bytes.length)seconds=Number(view.getBigUint64(pos+8));
+        else if(version===0)seconds=view.getUint32(pos+8);
+        if(!seconds)continue;
+        const date=new Date(Date.UTC(1904,0,1)+seconds*1000);
+        const value=dateValue(date);
+        if(value)return value;
+      }
+    }catch{}
+    return fallback();
+  }
   function displayTitle(item){
     const title=(item.title||'').trim();
     if(title)return title;
@@ -35,7 +88,7 @@ export function createStudioApp({onOpen,onClose}){
       if(item.poster){const img=document.createElement('img');img.src=item.poster;img.alt='';thumb.append(img);}
       const play=document.createElement('span');play.className='studio-play';play.setAttribute('aria-hidden','true');
       const name=document.createElement('strong');name.textContent=label;
-      const meta=document.createElement('small');meta.textContent=displayDate(item);
+      const meta=document.createElement('small');meta.textContent=[displayDate(item),item.place||''].filter(Boolean).join(' · ');
       const edit=document.createElement('button');edit.type='button';edit.className='studio-card-edit';edit.setAttribute('aria-label',`编辑 ${label}`);edit.innerHTML=PENCIL;
       thumb.append(play);open.append(thumb,name,meta);open.onclick=()=>openPlayer(i);edit.onclick=()=>openEditor(i);card.append(open,edit);grid.append(card);
     });
@@ -46,7 +99,10 @@ export function createStudioApp({onOpen,onClose}){
     if(!list.length){closePlayer();return;}
     index=Math.max(0,Math.min(index,list.length-1));
     const item=list[index];
-    player.hidden=false;videoEl.src=item.src;el('player-name').textContent=`${index+1} / ${list.length}  ${displayTitle(item)}`;
+    player.hidden=false;videoEl.src=item.src;
+    const info=[displayDate(item),item.place||''].filter(Boolean).join(' · ');
+    el('player-title').textContent=displayTitle(item);
+    el('player-meta').textContent=`第 ${index+1} / ${list.length} 段${info?' · '+info:''}`;
     el('prev').disabled=index<=0;el('next').disabled=index>=list.length-1;
   }
   function openPlayer(i){if(!editor.hidden)return;index=i;showPlayer();videoEl.play().catch(()=>{});}
@@ -54,11 +110,11 @@ export function createStudioApp({onOpen,onClose}){
   function paintCover(src){const img=el('draft-cover');el('upload').classList.toggle('has-cover',!!src);el('upload-label').textContent=src?'更换视频':'上传视频';el('upload').setAttribute('aria-label',src?'更换视频':'上传视频');if(src){img.hidden=false;img.src=src;}else{img.hidden=true;img.removeAttribute('src');}}
   function editorDirty(){
     if(editor.hidden)return false;
-    const title=el('title').value.trim(),date=el('date').value;
-    if(editIndex<0)return !!(draft?.src||title||date!==today());
+    const title=el('title').value.trim(),date=el('date').value,place=el('place').value.trim();
+    if(editIndex<0)return !!(draft?.src||title||place||date!==today());
     const item=videos()[editIndex];
     if(!item)return true;
-    return title!==fieldTitle(item)||date!==(item.date||'')||(!!draft&&draft.src!==item.src);
+    return title!==fieldTitle(item)||date!==(item.date||'')||place!==(item.place||'')||(!!draft&&draft.src!==item.src);
   }
   function closePlayer(){index=-1;player.hidden=true;videoEl.pause();videoEl.removeAttribute('src');videoEl.load();}
   function capturePoster(src){
@@ -114,28 +170,27 @@ export function createStudioApp({onOpen,onClose}){
     const type=videoType(file);
     if(!type.startsWith('video/'))throw new Error('请选择视频文件（MP4 / WebM / OGG / MOV）。');
     await detectHomeMode();
-    if(!isHomeMode()&&file.size>11*1024*1024)throw new Error('这段视频超过 11 MB，浏览器里请选短一些的。');
-    if(isHomeMode()&&file.size>80*1024*1024)throw new Error('这段视频超过 80 MB，请选短一些的。');
-    let src=isHomeMode()?await homeUploadFile(file,'videos'):await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('无法读取这个视频文件。'));reader.readAsDataURL(file);});
+    const date=await videoDate(file);
+    let src=isHomeMode()?await homeUploadFile(file,'videos','录音台'):await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('无法读取这个视频文件。'));reader.readAsDataURL(file);});
     src=typedSource(src,type);
     if(!isMediaRef(src,'video'))throw new Error('视频太大，无法保存。请换一段更短的 MP4 或 WebM。');
     let duration=0;try{duration=await probeVideo(src);}catch{duration=0;}
     const poster=await capturePoster(src);
-    return {type,size:file.size,src,poster,...(duration>0?{duration}:{})};
+    return {type,date,size:file.size,src,poster,...(duration>0?{duration}:{})};
   }
   function editorError(message){const node=el('editor-error');node.hidden=!message;node.textContent=message||'';}
-  function hideEditor(){draft=null;editIndex=-1;editor.hidden=true;el('title').value='';editorError('');paintCover('');}
+  function hideEditor(){draft=null;editIndex=-1;editor.hidden=true;el('title').value='';el('place').value='';editorError('');paintCover('');}
   function openEditor(i){
     if(!loaded||processing||saving){toast(loaded?'请稍候，正在处理视频。':'本地存储尚未就绪。');return;}
     closePlayer();
     const item=i>=0?videos()[i]:null;
     editIndex=item?i:-1;draft=item?{...item}:null;editor.hidden=false;
     el('editor-title').textContent=item?'编辑视频':'添加视频';
-    el('title').value=fieldTitle(item);el('date').value=item?.date||today();el('draft-delete').hidden=!item;editorError('');paintCover(item?.poster||'');
+    el('title').value=fieldTitle(item);el('date').value=item?.date||today();el('place').value=item?.place||'';el('draft-delete').hidden=!item;editorError('');paintCover(item?.poster||'');
     if(item&&!item.poster)capturePoster(item.src).then(poster=>{if(poster&&editIndex===i&&editor.hidden===false&&(!draft||draft.src===item.src)){draft={...draft,poster};paintCover(poster);}});
   }
   async function saveList(nextVideos){
-    const next=validStudio({id:'studio-videos',videos:nextVideos.slice(0,MAX),updatedAt:new Date().toISOString()});
+    const next=validStudio({id:'studio-videos',videos:sortVideos(nextVideos).slice(0,MAX),updatedAt:new Date().toISOString()});
     await write(next);record=next;render();
   }
   async function fillMissingPosters(){
@@ -158,7 +213,7 @@ export function createStudioApp({onOpen,onClose}){
   el('files').onchange=async()=>{
     const file=el('files').files[0];el('files').value='';if(!file||processing||editor.hidden)return;
     const token=++generation;processing=true;el('draft-save').disabled=true;editorError('正在读取视频…');
-    try{const item=await readVideo(file);if(token!==generation||editor.hidden)return;draft={...(draft||{}),...item};paintCover(item.poster);editorError('');}
+    try{const item=await readVideo(file);if(token!==generation||editor.hidden)return;draft={...(draft||{}),...item};if(item.date&&(editIndex<0||el('date').value===today()))el('date').value=item.date;paintCover(item.poster);editorError('');}
     catch(error){if(token===generation)editorError(error.message||'视频读取失败，请重试。');}
     finally{if(token===generation){processing=false;el('draft-save').disabled=false;}}
   };
@@ -177,11 +232,12 @@ export function createStudioApp({onOpen,onClose}){
     const title=el('title').value.trim();
     if(!title){editorError('请填写名称。');el('title').focus();return;}
     const date=el('date').value;
+    const place=el('place').value.trim();
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){editorError('请选择时间。');return;}
     saving=true;el('draft-save').disabled=true;editorError('');
     try{
       const current=editIndex>=0?videos()[editIndex]:null;
-      const item={...current,...draft,name:title,title,date};
+      const item={...current,...draft,name:title,title,date,place,createdAt:current?.createdAt||new Date().toISOString()};
       if(!item.poster&&current?.poster)item.poster=current.poster;
       const next=editIndex>=0?videos().map((video,i)=>i===editIndex?item:video):[...videos(),item];
       await saveList(next);hideEditor();status(`已保存 ${videos().length} 段视频`);toast(current?'修改已保存':'视频已保存');
