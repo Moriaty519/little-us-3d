@@ -7,7 +7,7 @@
   <meta name="description" content="一间装着音乐、电影和我们的小小 3D 回忆屋。">
   <title>雪海小屋</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%235f86ad'/%3E%3Cpath d='M10 20L20 10l10 10v12H10z' fill='none' stroke='%23fff9ed' stroke-width='2.5'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=c1be43e8e5e7">
+  <link rel="stylesheet" href="./style.css?v=dce26615f354">
 </head>
 <body>
   <section id="opening-page" class="opening-page" role="dialog" aria-modal="true" aria-label="给我们的一封信">
@@ -37,6 +37,11 @@
     <aside id="object-panel" class="object-panel" hidden aria-label="物件的回忆"><div class="panel-top"><button class="close-button" id="close-object" aria-label="关闭物件回忆" data-icon="close"></button></div><h2 id="object-title"></h2><div id="object-memories"></div><button class="primary-button" id="object-add"><span data-icon="plus"></span>添加回忆</button></aside>
     <input type="file" id="backup-file" accept="application/json,.json" hidden>
     <dialog id="memory-dialog" aria-labelledby="modal-title"><form id="memory-form"><button type="button" class="close-button modal-close" id="close-modal" aria-label="关闭回忆编辑" data-icon="close"></button><h2 id="modal-title">添加回忆</h2><label>标题<input id="memory-title" required maxlength="60" placeholder=""></label><label>日期<input id="memory-date" type="date" value="" aria-label="日期"></label><label>内容<textarea id="memory-note" maxlength="2000" rows="3" placeholder=""></textarea></label><label class="photo-upload" for="memory-photo"><span id="upload-placeholder"><span data-icon="photo"></span><strong>添加照片</strong></span><img id="photo-preview" alt="待保存的回忆照片" hidden><input type="file" id="memory-photo" accept="image/jpeg,image/png,image/webp"><button type="button" id="remove-photo" hidden>移除照片</button></label><p id="form-error" role="alert" hidden></p><div class="memory-actions"><button type="button" class="memory-delete" id="delete-memory" hidden>删除</button><button class="primary-button save-memory" id="save-memory" type="submit"><span>保存</span><span data-icon="arrow"></span></button></div></form></dialog>
+    <div class="furniture-popover" id="furniture-popover" hidden>
+      <button class="furniture-close" id="furniture-close" aria-label="关闭">×</button>
+      <p class="furniture-title" id="furniture-title"></p>
+      <div class="furniture-swatches" id="furniture-swatches"></div><p class="furniture-current" id="furniture-current"></p>
+    </div>
     <div id="toast" role="status" aria-live="polite"></div>
     <noscript>请开启 JavaScript 来进入互动 3D 小屋。</noscript>
   </main>
@@ -118,6 +123,6 @@
   <dialog id="cinema-lightbox" aria-labelledby="cinema-lightbox-title"><button id="cinema-lightbox-close" class="close-button" aria-label="关闭全屏照片" data-icon="close"></button><h2 id="cinema-lightbox-title">放映照片</h2><img id="cinema-lightbox-image" alt=""><div class="cinema-lightbox-nav"><button id="cinema-lightbox-prev" class="travel-soft-button" type="button" aria-label="上一张">← 上一张</button><span id="cinema-lightbox-index"></span><button id="cinema-lightbox-next" class="travel-soft-button" type="button" aria-label="下一张">下一张 →</button></div></dialog>
   <dialog id="cinema-editor" aria-labelledby="cinema-editor-title"><header><h2 id="cinema-editor-title">放映清单</h2><button id="cinema-editor-close" class="close-button" aria-label="关闭放映清单" data-icon="close"></button></header><form id="cinema-form"><section class="cinema-editor-section" aria-label="照片"><button type="button" class="cinema-upload" id="cinema-upload"><span data-icon="plus"></span>添加照片</button><input id="cinema-files" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden><div class="cinema-drafts-rail"><div id="cinema-photo-drafts" role="list" aria-label="照片顺序"></div><div class="cinema-drafts-bar" aria-hidden="true"><div class="cinema-drafts-thumb"></div></div></div><p class="cinema-file-limit"><span id="cinema-photo-count">已上传 0 张</span></p><div class="cinema-photo-tools"><button type="button" id="cinema-samples" class="cinema-tool-btn">恢复占位图</button><button type="button" id="cinema-reverse" class="cinema-tool-btn">倒序排列</button><button type="button" id="cinema-clear-photos" class="cinema-tool-btn cinema-tool-danger">清除全部</button></div></section><section class="cinema-editor-section" aria-label="音乐"><label class="cinema-music-label" for="cinema-music-upload">音乐</label><div class="cinema-music"><span data-icon="music"></span><span id="cinema-music-name">未添加</span><button type="button" id="cinema-music-upload" class="cinema-tool-btn">添加</button><button type="button" id="cinema-music-remove" class="close-button" aria-label="移除影院音乐" data-icon="close" hidden></button></div><input id="cinema-music-file" type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/ogg,.mp3,.m4a,.wav,.ogg" hidden></section><p id="cinema-form-error" role="alert" hidden></p><div class="cinema-editor-actions"><button type="submit" id="cinema-save" class="travel-primary">保存</button></div></form></dialog>
   <dialog id="action-confirm" aria-labelledby="action-confirm-title"><h2 id="action-confirm-title"></h2><p id="action-confirm-note"></p><form method="dialog"><button id="action-confirm-cancel" value="cancel" class="travel-soft-button" autofocus>取消</button><button id="action-confirm-accept" value="accept" class="travel-primary">确认</button></form></dialog>
-  <script src="./bundle.js?v=9e8b2c9a274a"></script>
+  <script src="./bundle.js?v=ea8aa6943cd2"></script>
 </body>
 </html>

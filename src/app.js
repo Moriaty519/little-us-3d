@@ -71,7 +71,9 @@ function renderObject(){
   const edit=addText(card,'button','编辑');edit.type='button';edit.className='object-edit';edit.setAttribute('aria-label','编辑'+object.name+'的回忆');edit.onclick=()=>openForm(selectedId,record);
   $('object-memories').append(card);
 }
-function selectObject(id,hit){if(pageTransition?.isActive())return;if(hit?.action==='bird-tour'){if(!birdTour?.isActive()){if(modalOpen())return;$('object-panel').hidden=true;birdTour?.start();}return;}birdTour?.cancel();const route={photos:'#album',map:'#map',screen:'#cinema',studio:'#studio',guitar:'#studio',gumball:'#gumball'}[id];if(route){location.hash=route;return;}if(!OBJECTS[id])return;selectedId=id;roomView?.selectObject(id);renderObject();$('object-panel').hidden=false;}
+function selectObject(id,hit){if(pageTransition?.isActive())return;
+  if(id&&(id.startsWith('tv-')||id.startsWith('studio-drawer-'))){birdTour?.cancel();$('object-panel').hidden=true;$('furniture-popover').hidden=true;roomView?.toggleCabinet(id);return;}
+  if(id==='sofa'||id==='rug'||id==='table'||id==='wall'||id==='entry-rug'||id==='floor'||id==='cushion-1'||id==='cushion-2'||id==='door'){birdTour?.cancel();$('object-panel').hidden=true;roomView?.selectObject(id);showFurniture(id);return;}if(hit?.action==='bird-tour'){if(!birdTour?.isActive()){if(modalOpen())return;$('object-panel').hidden=true;birdTour?.start();}return;}birdTour?.cancel();const route={photos:'#album',map:'#map',screen:'#cinema',studio:'#studio',guitar:'#studio',gumball:'#gumball'}[id];if(route){location.hash=route;return;}if(!OBJECTS[id])return;selectedId=id;roomView?.selectObject(id);renderObject();$('object-panel').hidden=false;}
 function renderMemories(){renderObject();}
 async function refreshMemories(){renderMemories();try{await roomView?.setPhotos(memories);}catch(error){console.warn(error);toast('照片预览加载失败，请刷新。');}}
 function showDraftPhoto(){ $('photo-preview').hidden=!draftPhoto;$('upload-placeholder').hidden=!!draftPhoto;$('remove-photo').hidden=!draftPhoto;if(draftPhoto)$('photo-preview').src=draftPhoto;else $('photo-preview').removeAttribute('src');}
@@ -203,11 +205,46 @@ if($('backup-file'))$('backup-file').onchange=async()=>{
   finally{importing=false;for(const id of ['app','travel-page','album-page','cinema-page','studio-page','gumball-page'])$(id).inert=false;$('backup-file').value='';routePage();}
 };
 
+const FURNITURE_UI={
+  sofa:{name:'沙发',names:['奶油布艺','鼠尾草亚麻','陶土丝绒'],colors:['#e7dbc4','#a9bfa2','#c98c6e']},
+  rug:{name:'地毯',names:['奶油格纹','灰绿条纹','陶土菱纹'],colors:['#ebe2cd','#c2d2b9','#c98c6e']},
+  table:{name:'茶几',names:['灰米木','原木','胡桃'],colors:['#d9c8ac','#d7a463','#7b4e2d']},
+  wall:{name:'墙漆',names:['奶油灰泥','鼠尾草','雾霾蓝'],colors:['#f7f1e6','#e7ecdf','#e3e9ee']},
+  'entry-rug':{name:'门口地毯',names:['蓝纹','陶土条纹','灰绿棋盘'],colors:['#5c7386','#c98c6e','#a9bfa2']},
+  floor:{name:'地板',names:['暖橡木','灰橡木','胡桃木'],colors:['#d7a463','#cfc4b2','#b0835c']},
+  'cushion-1':{name:'左侧坐垫',names:['蓝绿','鼠尾草','奶油'],colors:['#5e8a80','#a9bfa2','#e7dbc4']},
+  'cushion-2':{name:'右侧坐垫',names:['芥末','陶土','雾蓝'],colors:['#d5a24d','#c98c6e','#7b93a6']},
+  door:{name:'房门',names:['原木','胡桃','奶油'],colors:['#b27e47','#7b4e2d','#f1ead8']}
+};
+let furnitureChoice={sofa:0,rug:0,table:0};
+try{const f=JSON.parse(localStorage.getItem('little-us-furniture')||'{}');for(const k of ['sofa','rug','table','wall','entry-rug','floor','cushion-1','cushion-2','door'])if(Number.isInteger(f[k])&&f[k]>=0&&f[k]<3)furnitureChoice[k]=f[k];}catch{}
+function showFurniture(id){
+  const cfg=FURNITURE_UI[id];if(!cfg)return;
+  $('furniture-title').textContent=cfg.name;
+  const box=$('furniture-swatches');box.replaceChildren();
+  cfg.colors.forEach((color,i)=>{
+    const b=document.createElement('button');
+    b.type='button';b.className='furniture-swatch'+(furnitureChoice[id]===i?' active':'');
+    b.style.background=color;b.setAttribute('aria-label',cfg.name+'颜色 '+(i+1));
+    b.onclick=()=>{
+      furnitureChoice[id]=i;roomView?.setFurniture(id,i);
+      try{localStorage.setItem('little-us-furniture',JSON.stringify(furnitureChoice));}catch{}
+      box.querySelectorAll('.furniture-swatch').forEach((el,j)=>el.classList.toggle('active',j===i));
+      const label=$('furniture-current');if(label)label.textContent=(cfg.names||[])[i]||'';
+    };
+    box.append(b);
+  });
+  const cur=$('furniture-current');if(cur)cur.textContent=(cfg.names||[])[furnitureChoice[id]]||'';
+  $('furniture-popover').hidden=false;
+}
+$('furniture-close').onclick=()=>{$('furniture-popover').hidden=true;roomView?.selectObject(null);};
+
 try{
   roomView=createRoom($('scene'),selectObject);
   birdTour=createBirdTour({room:roomView,home:$('app')});
   $('mood-toggle').onclick=()=>{nightChoice=!nightChoice;try{localStorage.setItem('little-us-mood',nightChoice?'night':'day');}catch{}showMood(nightChoice);};
   showMood(nightChoice);
+  for(const id of ['sofa','rug','table','wall','entry-rug','floor','cushion-1','cushion-2','door'])roomView.setFurniture(id,furnitureChoice[id]);
   $('reset-view').onclick=()=>roomView.reset();
   $('loading').style.opacity='0';setTimeout(()=>$('loading').hidden=true,550);
 }catch(error){console.error(error);$('loading').classList.add('error');$('loading').querySelector('p').textContent='暂时无法显示 3D 小屋。请使用支持 WebGL 的 Chrome、Edge 或 Safari 浏览器，并开启硬件加速。';}
@@ -237,7 +274,7 @@ function updateMapPins(){
 }
 function hideRoomForPage(force=false){
   birdTour?.cancel();
-  $('object-panel').hidden=true;roomView?.selectObject(null);
+  $('object-panel').hidden=true;$('furniture-popover').hidden=true;roomView?.selectObject(null);
   if(!force&&pageTransition?.isActive())return;
   $('app').hidden=true;roomView?.setActive(false);
 }

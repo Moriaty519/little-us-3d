@@ -40,6 +40,13 @@ for name in ('ui.js', 'china-map-data.js', 'cities.js', 'china-map.js', 'wall-la
     source = re.sub(r'^export\s+', '', source, flags=re.M)
     bundle += source + '\n'
 bundle = '(()=>{\n"use strict";\n' + bundle + '\n})();\n'
+# The gumball page is an iframe. Stamp its URL with a hash of the actual file so
+# rebuilt content always gets a new URL and can never be served from the cache of
+# an older build (the old manual v= number caused "改动看不到" more than once).
+gumball_build = ROOT.parent / 'gumball_machine' / 'index.html'
+if gumball_build.exists():
+    gumball_v = hashlib.sha256(gumball_build.read_bytes()).hexdigest()[:10]
+    bundle = re.sub(r'gumball\.html\?embed=1&v=[\w.-]+', f'gumball.html?embed=1&v={gumball_v}', bundle)
 (DIST / 'bundle.js').write_text(bundle)
 html = (SRC / 'index.html').read_text()
 html = re.sub(r'\s*<script type="importmap">.*?</script>', '', html)

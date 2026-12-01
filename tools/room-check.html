@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden;background:#c9bda6}#stage{position:fixed;inset:0}#status{position:fixed;left:10px;bottom:10px;font:12px monospace;color:#333;z-index:10;background:#fff8;padding:4px 6px}</style></head>
+<body><div id="stage"></div><div id="status">loading</div>
+<script>
+window.addEventListener('error',e=>{const s=document.getElementById('status');if(s)s.textContent='ERR '+(e.message||(e.error&&e.error.message)||'load');},{capture:true});
+window.addEventListener('unhandledrejection',e=>{const s=document.getElementById('status');if(s)s.textContent='ERR '+(e.reason&&e.reason.message||e.reason||'promise');});
+setTimeout(()=>{const s=document.getElementById('status');if(s&&s.textContent==='loading')s.textContent='TIMEOUT module not started';},4000);
+</script>
+<script type="importmap">{"imports":{"three":"../src/assets/three.module.js"}}</script>
+<script type="module">
+import {createIllustratedRoom} from '../src/illustrated-room.js';
+const q=new URLSearchParams(location.search);
+const status=document.getElementById('status');
+try{
+  const view=createIllustratedRoom(document.getElementById('stage'),{onSelect:()=>{}});
+  window.__view=view;
+  const style=q.get('style');
+  if(style){const idx=style.lastIndexOf('-');view.setFurniture(style.slice(0,idx),Number(style.slice(idx+1)));}
+  const cab=q.get('cabinet');
+  if(cab)view.toggleCabinet(cab);
+  setTimeout(()=>{status.textContent='READY '+JSON.stringify({style,cabinet:cab,furniture:view.furniture(),cabinets:view.cabinets()});document.title='READY';},2600);
+}catch(e){status.textContent='ERR '+e.message;document.title='ERR';}
+window.addEventListener('error',e=>{status.textContent='ERR '+e.message;document.title='ERR';});
+</script></body></html>

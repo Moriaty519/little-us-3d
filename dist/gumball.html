@@ -83,8 +83,11 @@
   .result-dot{width:30px; height:30px; flex:0 0 30px; border-radius:50%; margin-top:2px; background:#d98a7a; box-shadow:inset -4px -5px 8px rgba(0,0,0,.15),inset 3px 3px 7px rgba(255,255,255,.5),0 4px 10px rgba(74,56,36,.16)}
   .result-head p{margin:0 0 3px; font-family:var(--sans); font-size:9.5px; letter-spacing:.1em; color:#8a7a66}
   .result-head h3{margin:0; font-family:var(--serif); font-size:14px; line-height:1.6; font-weight:500; color:#4a3f33}
-  .result-photo{margin:11px 0; border-radius:14px; overflow:hidden; background:#eee2cf; aspect-ratio:16/10; border:1px solid #e3d7c3}
+  .result-photo{position:relative; display:grid; place-items:center; margin:11px 0; border-radius:14px; overflow:hidden; background:#eee2cf; aspect-ratio:1; border:1px solid #e3d7c3}
+  .result-photo.has-image{cursor:zoom-in}
+  .result-photo.has-image:focus-visible{outline:2px solid #6f8fb0; outline-offset:3px}
   .result-photo img{width:100%; height:100%; object-fit:cover; display:block}
+  .result-photo-empty{font-family:var(--sans); font-size:11px; letter-spacing:.08em; color:#9c8a72}
   .result-actions{display:flex; gap:8px}
   .result-actions button{flex:1; padding:9px 8px; border-radius:11px; font-family:var(--sans); font-size:11px; cursor:pointer}
   .result-actions .soft{background:#e9dfcb; border:1px solid #d9cdb6; color:#4a3f33}
@@ -131,10 +134,13 @@
   .add-cat:hover{color:#4a3f33; border-color:#bfae93}
   .list-empty{padding:40px 14px; text-align:center; color:#8a7a66; font-family:var(--serif); font-size:13px; line-height:2}
   .list-editor{max-width:660px; margin:0 auto; padding:2px 0 8px}
-  .editor-photo{position:relative; border-radius:16px; overflow:hidden; background:#eee2cf; aspect-ratio:16/9; border:1px solid #e3d7c3}
-  .editor-photo img{width:100%; height:100%; object-fit:cover; display:block}
+  .editor-photo{position:relative; width:100%; border-radius:16px; overflow:hidden; background:#eee2cf; aspect-ratio:1; border:1px solid #e3d7c3}
+  .editor-photo img{width:100%; height:100%; object-fit:contain; display:block; background:#eee2cf}
   .editor-photo-empty{display:grid; place-items:center; height:100%; color:#9c8a72; font-family:var(--sans); font-size:11.5px; letter-spacing:.06em}
-  .editor-photo-tools{position:absolute; left:10px; right:10px; bottom:10px; display:flex; gap:7px; flex-wrap:wrap}
+  .editor-photo-tools{position:absolute; left:10px; right:10px; bottom:10px; display:flex; gap:7px; flex-wrap:wrap; align-items:center}
+  .editor-photo-tools .editor-icon{width:34px; height:34px; min-width:34px; padding:0; display:grid; place-items:center; border-radius:10px; font-family:var(--serif); font-size:15px; font-weight:600; line-height:1}
+  .editor-photo-tools .editor-icon svg{width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
+  .editor-photo-tools .editor-icon.danger{background:#f2dfd7; border-color:#e2c7ba; color:#a85641}
   .soft.small,.danger.small,.editor-actions button{padding:9px 14px; border-radius:11px; font-family:var(--sans); font-size:11px; cursor:pointer}
   .soft.small{background:#f8f0e1e6; border:1px solid #e2d6c2; color:#4a3f33}
   .soft.small:hover{background:#fff9ec}
@@ -320,6 +326,7 @@ html.embed .cat-head{min-height:32px}
   .image-viewer.show{opacity:1; pointer-events:auto}
   .image-viewer img{width:auto; height:auto; max-width:100vw; max-height:100dvh; object-fit:contain; display:block; background:#0b0907}
   .image-viewer-close{position:fixed; right:18px; top:calc(18px + env(safe-area-inset-top)); z-index:61; width:42px; height:42px; border-radius:50%; border:0; background:#f4ecdc; color:#3f3229; font-size:20px; line-height:1; cursor:pointer; display:grid; place-items:center; box-shadow:0 8px 24px #0006}
+  body.viewing-image .topbar{visibility:hidden; opacity:0; pointer-events:none}
   /* list sizing: larger previews and type */
   .cat-items .item-row{gap:12px}
   .item-thumb{width:80px; height:80px; flex:0 0 80px; border-radius:12px}
@@ -345,11 +352,46 @@ html.embed .cat-head{min-height:32px}
   }
 
   @media(max-width:700px){
-    html .modal{padding:0!important}
-    html .modal .sheet{width:100vw!important; max-width:100vw!important; height:100dvh!important; max-height:100dvh!important; margin:0!important; border:0!important; border-radius:0!important}
-    .cat-content{padding-top:6px}
-    .list-toolbar{padding-top:12px}
+    html .modal{padding:0!important; background:#f7efe0!important}
+    html .modal .sheet{position:fixed!important; inset:0!important; width:auto!important; height:auto!important; max-width:none!important; max-height:none!important; margin:0!important; border:0!important; border-radius:0!important; box-shadow:none!important}
+    html.embed .sheet-head{padding-bottom:2px!important}
+    .cat-content{padding-top:0!important}
+    .list-toolbar{padding-top:0!important; margin-top:0!important}
+    .list-layout{width:100%!important}
+    .list-toolbar{padding-left:6px!important;padding-right:6px!important}
+    .cat-items .item-row{padding-left:6px!important;padding-right:6px!important}
+    .list-result{padding-left:6px!important;padding-right:6px!important}
   }
+</style>
+<style id="list-align-final">
+.cat-content{padding:0}
+.list-toolbar{padding:10px 12px 8px;margin:0}
+.cat-items .item-row{margin:0;border-left:0;border-right:0;border-top:0;border-radius:0;border-bottom:1px solid #e3d7c3;background:transparent;padding:10px 12px}
+.list-result{padding:2px 12px 6px;margin:0}
+@media(max-width:700px){
+  .cat-rail{padding-left:2px!important}
+  .list-toolbar{padding-left:4px!important;padding-right:4px!important}
+  .cat-items .item-row{padding-left:4px!important;padding-right:4px!important}
+  .list-result{padding-left:4px!important;padding-right:4px!important}
+}
+</style>
+
+<style id="crop-ui">
+.crop-modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:#0b0907d9;padding:16px}
+.crop-modal[hidden]{display:none!important}
+.crop-dialog{width:min(720px,100%);max-height:94dvh;overflow:auto;background:#f7efe0;border-radius:18px;padding:16px;box-shadow:0 24px 80px #0007}
+.crop-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.crop-head b{font-family:var(--serif);font-size:15px;color:#4a3f33}
+.crop-head button{border:0;background:none;font-size:22px;line-height:1;color:#8d7c63;width:30px;height:30px}
+.crop-stage{position:relative;margin:0 auto;width:min(86vw,520px);aspect-ratio:1;background:#ddd2bf;overflow:hidden;border-radius:10px;touch-action:none;cursor:grab}
+.crop-stage img{position:absolute;left:0;top:0;max-width:none;max-height:none;user-select:none;pointer-events:none;will-change:transform}
+.crop-frame{position:absolute;inset:0;border:2px solid #fff;box-shadow:inset 0 0 0 1px #0b090766;pointer-events:none;background:linear-gradient(to right,transparent 33.2%,#ffffff55 33.2%,#ffffff55 33.5%,transparent 33.5%,transparent 66.2%,#ffffff55 66.2%,#ffffff55 66.5%,transparent 66.5%),linear-gradient(to bottom,transparent 33.2%,#ffffff55 33.2%,#ffffff55 33.5%,transparent 33.5%,transparent 66.2%,#ffffff55 66.2%,#ffffff55 66.5%,transparent 66.5%)}
+.crop-hint{margin:12px 2px 2px;text-align:center;font-family:var(--sans);font-size:10.5px;letter-spacing:.04em;color:#8d7c63}
+.crop-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:12px}
+.crop-actions button{border-radius:11px;padding:9px 14px;font-family:var(--sans);font-size:11px}
+.crop-actions .primary{background:#3f4660;border:1px solid #3f4660;color:#f6edd9}
+.crop-actions .soft{background:#e9dfcb;border:1px solid #d9cdb6;color:#4a3f33}
+@media(max-width:700px){.crop-dialog{padding:12px;border-radius:14px}.crop-head b{font-size:14px}}
 </style>
 </head>
 <body>
@@ -383,7 +425,7 @@ html.embed .cat-head{min-height:32px}
       <span class="result-dot" id="result-dot"></span>
       <div><p id="result-category"></p><h3 id="result-text"></h3></div>
     </div>
-    <div class="result-photo"><img id="result-image" alt=""></div>
+    <div class="result-photo" id="result-photo"><img id="result-image" alt=""><span class="result-photo-empty" id="result-photo-empty" hidden>暂无图片</span></div>
     <div class="result-actions">
       <button class="soft" id="result-again">再扭一次</button>
       <button class="primary" id="result-keep">好的</button>
@@ -403,6 +445,15 @@ html.embed .cat-head{min-height:32px}
   </div>
 
 
+
+<div class="crop-modal" id="crop-modal" hidden>
+  <div class="crop-dialog" role="dialog" aria-modal="true" aria-label="选择列表预览区域">
+    <div class="crop-head"><b>选择正方形预览区域</b><button type="button" id="crop-close" aria-label="关闭">×</button></div>
+    <div class="crop-stage" id="crop-stage"><img id="crop-image" alt=""><div class="crop-frame"></div></div>
+    <p class="crop-hint">拖动图片移动 · 双指或滚轮缩放</p>
+    <div class="crop-actions"><button type="button" class="soft" id="crop-cancel">取消</button><button type="button" class="primary" id="crop-confirm">使用这个区域</button></div>
+  </div>
+</div>
   <div class="image-viewer" id="image-viewer" hidden>
     <button class="image-viewer-close" id="image-viewer-close" aria-label="关闭图片">×</button>
     <img id="image-viewer-img" alt="">
@@ -53581,7 +53632,7 @@ let homeSaveTimer = 0;
 const HOME_LIST_ID = 'gumball-list';
 function saveLocal() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
-  catch { toast('本地存储空间不足，图片可以再小一点'); }
+  catch { /* localStorage is only a cache; the home settings file keeps the full list */ }
 }
 async function detectHomeMode() {
   try {
@@ -53675,6 +53726,10 @@ function notifyEmbed(open, root) {
   if (!document.documentElement.classList.contains('embed') || parent === window) return;
   parent.postMessage({ type: 'gumball-list-state', open, root }, location.origin);
 }
+function notifyViewer(open) {
+  if (!document.documentElement.classList.contains('embed') || parent === window) return;
+  parent.postMessage({ type: 'gumball-viewer-state', open }, location.origin);
+}
 function listHeader({ title, subtitle = '', back = false, foot = false }) {
   $('list-title').textContent = title;
   $('list-subtitle').textContent = subtitle;
@@ -53694,7 +53749,7 @@ function selectedItems() {
   for (const cat of list.categories) {
     if (!selectedCats.has(cat.id)) continue;
     for (const item of cat.items) {
-      if (item.text.trim() || item.image) out.push({ category: cat.name, text: item.text, image: item.image, item, cat });
+      if (item.text.trim() || item.image) out.push({ category: cat.name, text: item.text, image: item.image, thumb: item.thumb, item, cat });
     }
   }
   return out;
@@ -53832,7 +53887,7 @@ function renderListView(restore = false) {
       thumb.setAttribute('aria-label', item.image ? `查看 ${item.text || '这条内容'} 的图片` : '还没有图片');
       if (item.image) {
         const image = document.createElement('img');
-        image.src = item.image;
+        image.src = item.thumb || item.image;
         image.alt = '';
         image.loading = 'lazy';
         image.decoding = 'async';
@@ -53841,7 +53896,7 @@ function renderListView(restore = false) {
       } else {
         const empty = document.createElement('span');
         empty.className = 'item-thumb-empty';
-        empty.textContent = '暂无图';
+        empty.textContent = '暂无图片';
         thumb.append(empty);
         thumb.disabled = true;
       }
@@ -53945,7 +54000,7 @@ function editorDirty() {
     const cat = list.categories.find((c) => c.id === editCatId);
     const item = cat?.items.find((i) => i.id === editItemId);
     if (!item) return true;
-    return editDraft.text.trim() !== item.text || editDraft.image !== item.image;
+    return editDraft.text.trim() !== item.text || editDraft.image !== item.image || (editDraft.thumb || '') !== (item.thumb || '');
   }
   if (listView === 'category') {
     const cat = list.categories.find((c) => c.id === editCatId);
@@ -53983,12 +54038,16 @@ function openImageViewer(item) {
   if (!viewer || !img) return;
   img.src = item.image;
   img.alt = item.text || '';
+  document.body.classList.add('viewing-image');
+  notifyViewer(true);
   viewer.hidden = false;
   requestAnimationFrame(() => viewer.classList.add('show'));
 }
 function closeImageViewer() {
   const viewer = $('image-viewer'), img = $('image-viewer-img');
   if (!viewer) return;
+  document.body.classList.remove('viewing-image');
+  notifyViewer(false);
   viewer.classList.remove('show');
   viewer.hidden = true;
   if (img) img.removeAttribute('src');
@@ -54000,7 +54059,7 @@ function openItemEditor(catId, itemId) {
   const item = itemId ? cat.items.find((i) => i.id === itemId) : null;
   if (itemId && !item) return;
   listView = 'item'; editCatId = catId; editItemId = itemId; editIsNew = !itemId;
-  editDraft = { id: item ? item.id : uid(), text: item ? item.text : '', image: item ? item.image : '' };
+  editDraft = { id: item ? item.id : uid(), text: item ? item.text : '', image: item ? item.image : '', thumb: item ? (item.thumb || '') : '' };
   renderItemView();
 }
 function renderItemView() {
@@ -54017,7 +54076,7 @@ function renderItemView() {
   photo.className = 'editor-photo';
   if (editDraft.image) {
     const image = document.createElement('img');
-    image.src = editDraft.image; image.alt = '';
+    image.src = editDraft.thumb || editDraft.image; image.alt = '';
     photo.append(image);
   } else {
     const empty = document.createElement('div');
@@ -54031,30 +54090,50 @@ function renderItemView() {
   file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
   const change = document.createElement('button');
   change.type = 'button'; change.className = 'soft small';
-  change.textContent = editDraft.image ? '更换图片' : '上传图片';
+  change.title = editDraft.image ? '更换图片' : '上传图片'; change.setAttribute('aria-label', change.title);
+  change.textContent = '换';
   change.onclick = () => file.click();
   file.onchange = async () => {
     const f = file.files && file.files[0];
     if (!f) return;
     try {
       editDraft.image = await compressImage(f);
+      editDraft.thumb = '';
       renderItemView();
-      toast('图片已更新');
+      openCrop(editDraft.image);
     } catch { toast('这张图片读不了，换一张试试'); }
     file.value = '';
   };
   tools.append(change, file);
   if (editDraft.image) {
+    const preview = document.createElement('button');
+    preview.type = 'button'; preview.className = 'soft small';
+    preview.title = editDraft.thumb ? '调整预览区域' : '选择预览区域'; preview.setAttribute('aria-label', preview.title);
+    preview.className = 'soft small editor-icon';
+    preview.textContent = '裁';
+    preview.onclick = () => openCrop(editDraft.image);
+    tools.append(preview);
+    const rotate = document.createElement('button');
+    rotate.type = 'button'; rotate.className = 'soft small';
+    rotate.title = '逆时针旋转'; rotate.setAttribute('aria-label','逆时针旋转');
+    rotate.onclick = async () => {
+      try {
+        if (editDraft.thumb) editDraft.thumb = await rotate90(editDraft.thumb);
+        editDraft.image = await rotate90(editDraft.image);
+        renderItemView();
+        toast('已顺时针旋转 90°');
+      } catch { toast('这张图片旋转失败'); }
+    };
+    tools.append(rotate);
     const remove = document.createElement('button');
     remove.type = 'button'; remove.className = 'danger small';
-    remove.textContent = '移除图片';
-    remove.onclick = () => { editDraft.image = ''; renderItemView(); };
+    remove.title = '移除图片'; remove.setAttribute('aria-label','移除图片');
+    remove.className = 'danger small editor-icon';
+    remove.textContent = '删';
+    remove.onclick = () => { editDraft.image = ''; editDraft.thumb = ''; renderItemView(); };
     tools.append(remove);
   }
   photo.append(tools);
-  const label = document.createElement('label');
-  label.className = 'editor-label';
-  label.textContent = '文字';
   const text = document.createElement('textarea');
   text.className = 'editor-text';
   text.maxLength = 240;
@@ -54077,7 +54156,7 @@ function renderItemView() {
   save.textContent = '保存';
   save.onclick = () => saveCurrentItem();
   actions.append(spacer, save);
-  wrap.append(photo, label, text, actions);
+  wrap.append(photo, text, actions);
   body.append(wrap);
   requestAnimationFrame(() => text.focus({ preventScroll: true }));
 }
@@ -54086,10 +54165,10 @@ function saveCurrentItem() {
   if (!cat || !editDraft) { renderListView(); return; }
   if (!editDraft.text.trim() && !editDraft.image) { toast('写一句话或放一张图片吧'); return; }
   if (editIsNew) {
-    cat.items.push({ id: editDraft.id, text: editDraft.text.trim(), image: editDraft.image });
+    cat.items.push({ id: editDraft.id, text: editDraft.text.trim(), image: editDraft.image, thumb: editDraft.thumb || '' });
   } else {
     const item = cat.items.find((i) => i.id === editItemId);
-    if (item) { item.text = editDraft.text.trim(); item.image = editDraft.image; }
+    if (item) { item.text = editDraft.text.trim(); item.image = editDraft.image; item.thumb = editDraft.thumb || ''; }
   }
   persist();
   renderListView(true);
@@ -54162,13 +54241,151 @@ function deleteCurrentCategory() {
   toast('已删除分类');
 }
 function compressImage(file) {
+  // Decode through a canvas so EXIF orientation is applied and the stored
+  // image has the same intrinsic ratio as what the browser displays.
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+        const max = Math.max(w, h);
+        const scale = max > 2400 ? 2400 / max : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', .92));
+      };
+      img.onerror = () => reject(new Error('bad image'));
+      img.src = String(reader.result);
+    };
     reader.onerror = () => reject(new Error('bad image'));
     reader.readAsDataURL(file);
   });
 }
+
+function rotate90(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.naturalHeight; c.height = img.naturalWidth;
+      const ctx = c.getContext('2d');
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+      resolve(c.toDataURL('image/jpeg', .92));
+    };
+    img.onerror = () => reject(new Error('bad image'));
+    img.src = src;
+  });
+}
+
+/* Square preview cropper: the list shows the chosen square, the viewer keeps the original. */
+let cropState = null;
+function applyCropImage() {
+  if (!cropState) return;
+  const { nw, nh, stage, base, zoom } = cropState;
+  const w = nw * base * zoom, h = nh * base * zoom;
+  const ox = Math.max(stage - w, Math.min(0, cropState.ox));
+  const oy = Math.max(stage - h, Math.min(0, cropState.oy));
+  cropState.ox = ox; cropState.oy = oy;
+  const img = $('crop-image');
+  img.style.width = w + 'px';
+  img.style.height = h + 'px';
+  img.style.transform = `translate(${ox}px,${oy}px)`;
+}
+function openCrop(src) {
+  const modal = $('crop-modal'), img = $('crop-image'), stage = $('crop-stage');
+  if (!modal || !img || !stage) return;
+  modal.hidden = false;
+  img.onload = () => {
+    const nw = img.naturalWidth || 1, nh = img.naturalHeight || 1;
+    const sw = stage.clientWidth || Math.min(window.innerWidth * .86, 520);
+    const base = Math.min(1, sw / nw, sw / nh);
+    cropState = { nw, nh, stage: sw, base, zoom: 1, ox: (sw - nw * base) / 2, oy: (sw - nh * base) / 2 };
+    $('crop-zoom').value = '100';
+    applyCropImage();
+  };
+  img.src = src;
+}
+function closeCrop() {
+  $('crop-modal').hidden = true;
+  $('crop-image').removeAttribute('src');
+  cropState = null;
+}
+function confirmCrop() {
+  if (!cropState || !editDraft || !editDraft.image) return;
+  const { stage, base, zoom, ox, oy } = cropState;
+  const scale = base * zoom;
+  const sx = Math.max(0, -ox / scale), sy = Math.max(0, -oy / scale), side = stage / scale;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 400;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage($('crop-image'), sx, sy, side, side, 0, 0, 400, 400);
+  editDraft.thumb = canvas.toDataURL('image/jpeg', .86);
+  closeCrop();
+  renderItemView();
+}
+function initCropUI() {
+  const stage = $('crop-stage');
+  if (!stage || stage.dataset.cropReady) return;
+  stage.dataset.cropReady = '1';
+  $('crop-close').onclick = closeCrop;
+  $('crop-cancel').onclick = closeCrop;
+  $('crop-confirm').onclick = confirmCrop;
+  const pointers = new Map();
+  let drag = null, pinch = null;
+  const dist = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  const zoomTo = (z) => {
+    if (!cropState) return;
+    const old = cropState.zoom;
+    const cx = (cropState.stage / 2 - cropState.ox) / (cropState.base * old);
+    const cy = (cropState.stage / 2 - cropState.oy) / (cropState.base * old);
+    cropState.zoom = Math.max(1, Math.min(3.2, z));
+    cropState.ox = cropState.stage / 2 - cx * cropState.base * cropState.zoom;
+    cropState.oy = cropState.stage / 2 - cy * cropState.base * cropState.zoom;
+    applyCropImage();
+  };
+  stage.addEventListener('pointerdown', (e) => {
+    if (!cropState) return;
+    e.preventDefault();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { stage.setPointerCapture(e.pointerId); } catch (error) {}
+    if (pointers.size === 1) drag = { ox: cropState.ox, oy: cropState.oy, x: e.clientX, y: e.clientY };
+    else { drag = null; pinch = { zoom: cropState.zoom, d: dist() }; }
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!cropState || !pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2 && pinch) { zoomTo(pinch.zoom * dist() / pinch.d); return; }
+    if (drag) {
+      cropState.ox = drag.ox + e.clientX - drag.x;
+      cropState.oy = drag.oy + e.clientY - drag.y;
+      applyCropImage();
+    }
+  });
+  const end = (e) => {
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) { drag = null; pinch = null; }
+    else if (pointers.size === 1 && cropState) {
+      const [p] = [...pointers.values()];
+      drag = { ox: cropState.ox, oy: cropState.oy, x: p.x, y: p.y };
+      pinch = null;
+    }
+  };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+  stage.addEventListener('wheel', (e) => {
+    if (!cropState) return;
+    e.preventDefault();
+    zoomTo(cropState.zoom * (e.deltaY < 0 ? 1.1 : .9));
+  }, { passive: false });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initCropUI);
+else initCropUI();
 
 /* ---------------- three: scene ---------------- */
 const host = $('canvas-host');
@@ -54437,7 +54654,7 @@ function updateTray(dt) {
 }
 
 /* camera */
-const DEFAULT_VIEW_ZOOM = 1.1;
+const DEFAULT_VIEW_ZOOM = 1.2;
 const orbit = { theta: .62, phi: 1.2, radius: 7.9, tTheta: .62, tPhi: 1.2, tRadius: 7.9, target: new THREE.Vector3(0, 1.48, 0) };
 const pointers = new Map();
 let drag = null, pinchStart = 0, userZoomed = false;
@@ -54502,9 +54719,19 @@ canvasEl.addEventListener('contextmenu', (e) => e.preventDefault());
 let spinning = false, spinEnds = 0, pending = null, resultVisible = false, physicsActive = false;
 const spinButton = $('spin');
 function randomItem() {
-  const items = selectedItems();
-  if (!items.length) return null;
-  return items[Math.floor(Math.random() * items.length)];
+  const groups = new Map();
+  for (const entry of selectedItems()) {
+    const key = entry.cat.id;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(entry);
+  }
+  const pool = [...groups.values()];
+  if (!pool.length) return null;
+  // Pick the category first, then an item inside it. This keeps the result
+  // balanced between selected categories even when one category has far more
+  // saved dishes than the other.
+  const group = pool[Math.floor(Math.random() * pool.length)];
+  return group[Math.floor(Math.random() * group.length)];
 }
 function randomColor() { return COLORS[Math.floor(Math.random() * COLORS.length)]; }
 function spin() {
@@ -54539,9 +54766,17 @@ function showResult() {
   $('result-dot').style.background = pending.color.hex;
   $('result-category').textContent = pending.item.category;
   $('result-text').textContent = pending.item.text || '一条没有写字的扭蛋';
-  const img = $('result-image');
-  if (pending.item.image) { img.src = pending.item.image; img.style.display = 'block'; }
-  else { img.removeAttribute('src'); img.style.display = 'none'; }
+  const img = $('result-image'), photo = $('result-photo'), empty = $('result-photo-empty');
+  const imageSrc = pending.item.item?.thumb || pending.item.thumb || pending.item.image;
+  if (imageSrc) {
+    img.src = imageSrc; img.style.display = 'block'; img.alt = pending.item.text || '扭蛋图片';
+    empty.hidden = true; photo.classList.add('has-image');
+    photo.setAttribute('role', 'button'); photo.tabIndex = 0; photo.setAttribute('aria-label', '全屏查看图片');
+  } else {
+    img.removeAttribute('src'); img.style.display = 'none'; img.alt = '';
+    empty.hidden = false; photo.classList.remove('has-image');
+    photo.removeAttribute('role'); photo.removeAttribute('tabindex'); photo.removeAttribute('aria-label');
+  }
   const result = $('result'); result.hidden = false; resultVisible = true;
   requestAnimationFrame(() => result.classList.add('show'));
   setTimeout(() => { if (!spinning) physicsActive = false; }, 2600);
@@ -54554,6 +54789,16 @@ function closeResult() { hideResult(); clearTray(); }
 spinButton.onclick = spin;
 $('image-viewer-close').onclick = closeImageViewer;
 $('image-viewer').addEventListener('click', (e) => { if (e.target === $('image-viewer')) closeImageViewer(); });
+function openResultImage() {
+  if (!pending?.item || !$('result-photo').classList.contains('has-image')) return;
+  openImageViewer(pending.item);
+}
+$('result-photo').addEventListener('click', openResultImage);
+$('result-photo').addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  openResultImage();
+});
 $('result-close').onclick = closeResult;
 $('result-keep').onclick = closeResult;
 $('result-again').onclick = () => { hideResult(); clearTray(); setTimeout(spin, 260); };
@@ -54574,6 +54819,7 @@ $('list-modal').addEventListener('click', (e) => { if (e.target === $('list-moda
 $('manage-categories').onclick = () => { saveListScroll(); renderCategoryManager(); };
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  if (!$('crop-modal').hidden) { closeCrop(); return; }
   if (!$('image-viewer').hidden) { closeImageViewer(); return; }
   if (!$('list-modal').hidden) closeList();
   else if (resultVisible) closeResult();
@@ -54610,3 +54856,5 @@ requestAnimationFrame(frame);
 </script>
 </body>
 </html>
+
+</body>

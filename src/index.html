@@ -38,6 +38,11 @@
     <aside id="object-panel" class="object-panel" hidden aria-label="物件的回忆"><div class="panel-top"><button class="close-button" id="close-object" aria-label="关闭物件回忆" data-icon="close"></button></div><h2 id="object-title"></h2><div id="object-memories"></div><button class="primary-button" id="object-add"><span data-icon="plus"></span>添加回忆</button></aside>
     <input type="file" id="backup-file" accept="application/json,.json" hidden>
     <dialog id="memory-dialog" aria-labelledby="modal-title"><form id="memory-form"><button type="button" class="close-button modal-close" id="close-modal" aria-label="关闭回忆编辑" data-icon="close"></button><h2 id="modal-title">添加回忆</h2><label>标题<input id="memory-title" required maxlength="60" placeholder=""></label><label>日期<input id="memory-date" type="date" value="" aria-label="日期"></label><label>内容<textarea id="memory-note" maxlength="2000" rows="3" placeholder=""></textarea></label><label class="photo-upload" for="memory-photo"><span id="upload-placeholder"><span data-icon="photo"></span><strong>添加照片</strong></span><img id="photo-preview" alt="待保存的回忆照片" hidden><input type="file" id="memory-photo" accept="image/jpeg,image/png,image/webp"><button type="button" id="remove-photo" hidden>移除照片</button></label><p id="form-error" role="alert" hidden></p><div class="memory-actions"><button type="button" class="memory-delete" id="delete-memory" hidden>删除</button><button class="primary-button save-memory" id="save-memory" type="submit"><span>保存</span><span data-icon="arrow"></span></button></div></form></dialog>
+    <div class="furniture-popover" id="furniture-popover" hidden>
+      <button class="furniture-close" id="furniture-close" aria-label="关闭">×</button>
+      <p class="furniture-title" id="furniture-title"></p>
+      <div class="furniture-swatches" id="furniture-swatches"></div><p class="furniture-current" id="furniture-current"></p>
+    </div>
     <div id="toast" role="status" aria-live="polite"></div>
     <noscript>请开启 JavaScript 来进入互动 3D 小屋。</noscript>
   </main>

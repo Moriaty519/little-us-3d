@@ -104,7 +104,9 @@ export function createRoom(container, onSelect, {projection=false}={}) {
       let obj=h.object,picked=null,isBird=false;
       while(obj&&obj!==room){
         if(obj===birdCharacter.group){isBird=true;break;}
-        if(obj.userData.objectId){picked=obj;break;}
+        let owner=obj;
+        while(owner&&owner!==room&&!owner.userData.objectId)owner=owner.parent;
+        if(owner&&owner.userData.objectId){picked=owner;break;}
         obj=obj.parent;
       }
       if(isBird&&h.distance<=near)return {userData:{objectId:'bird',action:'bird-tour'}};
@@ -165,6 +167,7 @@ export function createRoom(container, onSelect, {projection=false}={}) {
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
   let active=!projection,last=0;
   function render(time){
+    if(built.updateCabinets&&built.updateCabinets(time))sceneDirty=true;
     requestAnimationFrame(render);if(document.hidden||!active){roomLife.pause();birdTour.pause();return;}if(time-last<(['screen','map','guitar','gumball'].includes(featureFocus?.id)?12:28))return;last=time;
     stepMood(time);
     if(!projection&&!openingMode&&!featureFocus)controls.update();
@@ -260,7 +263,7 @@ export function createRoom(container, onSelect, {projection=false}={}) {
     fit();sceneDirty=true;
   }
   return {birdTourCue:value=>{tourCue=value;if(value){roomLife.reset();renderer.shadowMap.needsUpdate=true;}sceneDirty=true;},beginBirdTour:()=>{if(projection||openingMode||featureFocus||!interactive||!active||birdTour.isActive())return false;roomLife.reset();return birdTour.begin();},flyBirdTour:birdTour.fly,endBirdTour:()=>{birdTour.end();roomLife.reset();sceneDirty=true;renderer.shadowMap.needsUpdate=true;},birdTourAnchor:birdTour.anchor,
-    setPhotos,setAlbumPages:pegboard.setPages,setMapPins:built.setMapPins,setNight,isNight:()=>moodTarget===1,setProjectionPhoto:projectionPlayer.setPhoto,stopProjection:projectionPlayer.stop,preloadProjection:projectionPlayer.preload,fit,selectObject,present,beginOpening,unfold,endOpening,openingAnchor,beginFeatureFocus,featureFocusProgress:drawFeatureFocus,featureFocusBounds,mapLensProgress,albumIsolationProgress:p=>albumFade(p,false),albumTransferProgress:p=>albumFade(p,true),guitarIsolationProgress:p=>albumFade(p,false),guitarTransferProgress:p=>albumFade(p,true),endFeatureFocus,
+    setPhotos,setAlbumPages:pegboard.setPages,setMapPins:built.setMapPins,setNight,isNight:()=>moodTarget===1,setFurniture:built.setFurniture,furniture:built.furniture,toggleCabinet:built.toggleCabinet,setProjectionPhoto:projectionPlayer.setPhoto,stopProjection:projectionPlayer.stop,preloadProjection:projectionPlayer.preload,fit,selectObject,present,beginOpening,unfold,endOpening,openingAnchor,beginFeatureFocus,featureFocusProgress:drawFeatureFocus,featureFocusBounds,mapLensProgress,albumIsolationProgress:p=>albumFade(p,false),albumTransferProgress:p=>albumFade(p,true),guitarIsolationProgress:p=>albumFade(p,false),guitarTransferProgress:p=>albumFade(p,true),endFeatureFocus,
     openingTransition:progress=>{openingExit=THREE.MathUtils.clamp(progress,0,1);popUp.exit(openingExit);fit();renderer.shadowMap.needsUpdate=true;},
     presentationProgress:progress=>{presentationBlend=1-THREE.MathUtils.clamp(progress,0,1);fit();},setActive:value=>{active=value;if(value){sceneDirty=true;fit();}else{tap.reset();if(projection)projectionPlayer.stop();}},reset,zoom,debug:()=>({meshes:renderer.info.render.calls,triangles:renderer.info.render.triangles,opening:openingMode,progress:openingProgress,projection:projectionPlayer.getSource()})};
 }
