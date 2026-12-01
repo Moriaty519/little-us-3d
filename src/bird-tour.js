@@ -1,7 +1,7 @@
 export const BIRD_TOUR_STOPS=[
   {id:'bird',name:'小木屋',text:'这是我的小木屋。点我可以重新导览，点木屋可以添加回忆。'},
   {id:'photos',name:'照片墙',text:'照片墙里藏着我们的相册。点击进入，可以翻看照片、写故事，收藏每个小日常。'},
-  {id:'guitar',name:'吉他',text:'点击这把吉他，就能进入 KTV。可以添加照片、点歌听音乐，还能拨一拨吉他。'},
+  {id:'guitar',name:'吉他',text:'点击这把吉他，可以记下和它有关的回忆。'},
   {id:'map',name:'地图',text:'点击地图，进入我们的足迹。选一座城市，记录去过的地方和旅途中的照片。'},
   {id:'screen',name:'幕布',text:'点击幕布，进入客厅投影。把喜欢的照片放进清单，坐下来慢慢看。'}
 ];
@@ -39,7 +39,7 @@ export function createBirdTour({room,home}){
     if(state!=='cue')return;
     ++token;state='hidden';index=-1;cancelAnimationFrame(frame);frame=0;
     cue.hidden=true;home.classList.remove('bird-tour-visible');highlight(null);room?.birdTourCue(false);
-    get('home').focus({preventScroll:true});
+    get('opening-replay')?.focus({preventScroll:true});
   }
   function cancel({focus=false}={}){
     ++token;state='hidden';index=-1;cancelAnimationFrame(frame);frame=0;
@@ -49,7 +49,7 @@ export function createBirdTour({room,home}){
   }
   function travel(destination,{skipTour=false}={}){
     const current=++token;state='flying';panel.dataset.state=state;panel.hidden=true;highlight(null);next.disabled=true;prev.disabled=true;
-    if(skipTour){skip.hidden=true;get('home').focus({preventScroll:true});}else skip.focus({preventScroll:true});
+    if(skipTour){skip.hidden=true;get('opening-replay')?.focus({preventScroll:true});}else skip.focus({preventScroll:true});
     const started=room.flyBirdTour(destination,()=>{
       if(current!==token)return;
       if(skipTour){cancel({focus:true});return;}
@@ -69,12 +69,12 @@ export function createBirdTour({room,home}){
   function start(){
     if(!['cue','hidden'].includes(state)||home.hidden||home.inert||!room)return false;
     if(!room.beginBirdTour())return false;
-    previousFocus=get('home');room.birdTourCue(false);setNextLabel('下一步');
+    previousFocus=get('opening-replay');room.birdTourCue(false);setNextLabel('下一步');
     cue.hidden=true;skip.hidden=false;home.classList.add('bird-tour-open','bird-tour-visible');index=0;direction=1;travel(BIRD_TOUR_STOPS[index].id);animateLayout();return true;
   }
   next.onclick=()=>{if(state==='done'){cancel({focus:true});return;}if(state!=='stop')return;direction=1;index++;travel(index===BIRD_TOUR_STOPS.length?'home':BIRD_TOUR_STOPS[index].id);};
   prev.onclick=()=>{if(!['stop','done'].includes(state)||index<=0)return;direction=-1;index--;travel(BIRD_TOUR_STOPS[index].id);};
   startBtn.onclick=start;exploreBtn.onclick=dismissCue;skip.onclick=()=>{if(state==='done'||state==='cue'||state==='hidden'){cancel({focus:true});return;}if(state==='stop'||state==='flying')travel('home',{skipTour:true});};
-  document.addEventListener('keydown',event=>{if(state==='hidden'||home.hidden||home.inert||document.querySelector('dialog[open]')||!get('memory-drawer').hidden)return;if(event.key==='Escape'){event.preventDefault();cancel({focus:true});}});
+  document.addEventListener('keydown',event=>{if(state==='hidden'||home.hidden||home.inert||document.querySelector('dialog[open]'))return;if(event.key==='Escape'){event.preventDefault();cancel({focus:true});}});
   return {start,showCue,cancel,dismissCue,isActive:()=>['flying','stop','done'].includes(state),getState:()=>({state,index,id:BIRD_TOUR_STOPS[index]?.id})};
 }

@@ -75,7 +75,7 @@ export function createKtvApp({onOpen,onClose,onExport,onImport}){
     let src;
     if(isHomeMode()){
       el('upload-status').textContent='正在上传到小屋电脑…';
-      src=await homeUploadFile(file,'videos');
+      src=await homeUploadFile(file,'videos','KTV');
     }else{
       src=await new Promise((resolve,reject)=>{
         const reader=new FileReader();
@@ -109,7 +109,7 @@ export function createKtvApp({onOpen,onClose,onExport,onImport}){
   async function closeEditor(){if(saving)return false;if(dirty&&!await confirmAction('放弃修改？','未保存的内容会丢失。'))return false;editor.close();return true;}
   editor.addEventListener('cancel',event=>{event.preventDefault();closeEditor();});
   editor.addEventListener('close',()=>{generation++;draft=null;dirty=false;processing=false;el('files').value='';el('upload-status').textContent='';sync();});
-  el('editor-close').onclick=el('cancel').onclick=closeEditor;
+  el('editor-close').onclick=closeEditor;
   function error(message){el('form-error').textContent=message;el('form-error').hidden=false;}
   el('upload').onclick=()=>el('files').click();
   el('files').onchange=async()=>{

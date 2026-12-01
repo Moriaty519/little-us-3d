@@ -18,8 +18,8 @@ export function popUpPose(progress){
 export function createPopUp({scene,room,leftWall,backWall,furniture,floor,texture}){
   const paper=new THREE.Group();paper.name='Unfolding envelope';paper.rotation.y=Math.PI;scene.add(paper);
   const paperMat=color=>new THREE.MeshStandardMaterial({color,roughness:1,side:THREE.DoubleSide});
-  const outer=paperMat('#8fb2cf'),inner=paperMat('#dceaf5');
-  const crease=paperMat('#6e93b2');
+  const outer=paperMat('#e6c9a0'),inner=paperMat('#fdf6e8');
+  const crease=paperMat('#9c7a56');
   function sheet(parent,points,mat){
     const shape=new THREE.Shape();points.forEach(([x,z],i)=>i?shape.lineTo(x,-z):shape.moveTo(x,-z));shape.closePath();
     const geo=new THREE.ExtrudeGeometry(shape,{depth:.035,bevelEnabled:false});geo.rotateX(-Math.PI/2);
@@ -74,15 +74,15 @@ export function createPopUp({scene,room,leftWall,backWall,furniture,floor,textur
     ink.position.set(x,.046,z);ink.rotation.x=-Math.PI/2;parent.add(ink);
     return ink;
   }
-  const address=print(front,'anniversary',0,-1.25,4.2,1.05,'#4f6d8f','italic 58px Baskerville,"Times New Roman",serif');
+  const address=print(front,'anniversary',0,-1.25,4.2,1.05,'#5a3e2b','italic 58px Baskerville,"Times New Roman",serif');
   address.rotation.z=Math.PI;
-  const insideAddress=print(front,'a little place for us',0,-2.25,3,.38,'#93a4b5');
+  const insideAddress=print(front,'a little place for us',0,-2.25,3,.38,'#a48d74');
   // Print on both faces of the lower flap rather than mirror the inside lettering.
   insideAddress.rotation.x=Math.PI/2;insideAddress.rotation.z=Math.PI;insideAddress.position.y=-.008;
   const seal=new THREE.Group();seal.position.set(0,1.14,.35);paper.add(seal);
-  const wax=new THREE.Mesh(new THREE.CylinderGeometry(.48,.5,.1,48),paperMat('#6088aa'));seal.add(wax);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(.37,.012,6,48),paperMat('#d8e7f2'));rim.rotation.x=-Math.PI/2;rim.position.y=.057;seal.add(rim);
-  const sealMap=texture((ctx,W,H)=>{ctx.clearRect(0,0,W,H);ctx.translate(W/2,H/2);ctx.scale(W*.3,H*.3);snowflake(ctx,0,0,1.2,'#fbfdff');},256,256);
+  const wax=new THREE.Mesh(new THREE.CylinderGeometry(.48,.5,.1,48),paperMat('#b0533e'));seal.add(wax);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.37,.012,6,48),paperMat('#ecc9a6'));rim.rotation.x=-Math.PI/2;rim.position.y=.057;seal.add(rim);
+  const sealMap=texture((ctx,W,H)=>{ctx.clearRect(0,0,W,H);ctx.translate(W/2,H/2);ctx.scale(W*.3,H*.3);snowflake(ctx,0,0,1.2,'#fbefe0');},256,256);
   const sealMark=new THREE.Mesh(new THREE.PlaneGeometry(.53,.53),new THREE.MeshBasicMaterial({map:sealMap,transparent:true,depthWrite:false,toneMapped:false}));sealMark.rotation.x=-Math.PI/2;sealMark.rotation.z=Math.PI;sealMark.position.y=.063;seal.add(sealMark);
 
   function mount(nodes,position,name){

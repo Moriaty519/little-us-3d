@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from './assets/RoundedBoxGeometry.js';
 import { createGuitarModel } from './guitar-model.js';
 import { createKtvVideo } from './ktv-video.js';
 import { createTapTracker } from './ui.js';
-import { roomFrame } from './room-frame.js';
+import { roomFrame, frameDrop } from './room-frame.js';
 
 export function createKtvScene(container,onSelect){
   const scene=new THREE.Scene(),renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
@@ -138,7 +138,7 @@ export function createKtvScene(container,onSelect){
     camera.fov=38;camera.position.lerpVectors(from.position,position,entrance);controls.target.lerpVectors(from.target,target,entrance);
     camera.up.lerpVectors(from.up,new THREE.Vector3(0,1,0),entrance).normalize();
     const frame=roomFrame(container.clientWidth,container.clientHeight,{mobile:window.innerWidth<=700});
-    camera.setViewOffset(container.clientWidth,container.clientHeight,0,-frame.offsetY*entrance,container.clientWidth,container.clientHeight);
+    camera.setViewOffset(container.clientWidth,container.clientHeight,0,-(frame.offsetY+frameDrop)*entrance,container.clientWidth,container.clientHeight);
     camera.lookAt(controls.target);camera.updateProjectionMatrix();controls.enabled=active&&entrance===1&&!screenMode;dirty=true;
   }
   // Match the KTV screen the way the living-room camera matches the curtain.
@@ -160,7 +160,7 @@ export function createKtvScene(container,onSelect){
     if(value&&!screenMode)roomPose=capturePose();
     screenFrom=capturePose();
     if(value)screenTo=screenFrontPose();
-    else screenTo=roomPose||{position:normalTarget.clone().addScaledVector(defaultDirection,baseDistance*zoomRatio),target:normalTarget.clone(),fov:38,offsetX:0,offsetY:-roomFrame(w,h,{mobile:window.innerWidth<=700}).offsetY};
+    else screenTo=roomPose||{position:normalTarget.clone().addScaledVector(defaultDirection,baseDistance*zoomRatio),target:normalTarget.clone(),fov:38,offsetX:0,offsetY:-(roomFrame(w,h,{mobile:window.innerWidth<=700}).offsetY+frameDrop)};
     screenMode=value;controls.enabled=false;dirty=true;renderer.domElement.style.cursor=value?'default':'grab';renderer.domElement.title='';
     if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){screenAnimating=false;applyPose(screenTo,w,h);controls.enabled=active&&entrance===1&&!screenMode;if(!screenMode)controls.update();return;}
     screenAnimating=true;screenStart=performance.now();
@@ -169,7 +169,7 @@ export function createKtvScene(container,onSelect){
     const frame=roomFrame(w,h,{mobile:window.innerWidth<=700});baseDistance=frame.distance*.92;
     controls.minDistance=baseDistance/1.75;controls.maxDistance=baseDistance*1.35;
     if(screenMode||screenAnimating){if(screenMode&&!screenAnimating)applyPose(screenFrontPose(),w,h);return;}
-    if(entrance<1)drawEntrance(entrance);else{camera.fov=38;camera.position.sub(controls.target).setLength(baseDistance*zoomRatio).add(controls.target);camera.setViewOffset(w,h,0,-frame.offsetY,w,h);camera.updateProjectionMatrix();camera.lookAt(controls.target);dirty=true;}
+    if(entrance<1)drawEntrance(entrance);else{camera.fov=38;camera.position.sub(controls.target).setLength(baseDistance*zoomRatio).add(controls.target);camera.setViewOffset(w,h,0,-(frame.offsetY+frameDrop),w,h);camera.updateProjectionMatrix();camera.lookAt(controls.target);dirty=true;}
   }
   controls.addEventListener('change',()=>{dirty=true;if(entrance===1&&baseDistance)zoomRatio=camera.position.distanceTo(controls.target)/baseDistance;});
   const tap=createTapTracker({distance:7}),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();

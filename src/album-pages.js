@@ -1,6 +1,7 @@
 import { ALBUM_TEMPLATES } from './album-storage.js';
 
 const PAGE_W=860,PAGE_H=622,RES=1.5;
+export const ALBUM_COVER_COLOR='#5e8a80';
 const albumImageCache=new Map();
 const albumArtCache=new Map();
 const albumFont=(size,serif=true)=>`${size}px ${serif?'"Songti SC","Noto Serif SC",serif':'"PingFang SC",system-ui,sans-serif'}`;
@@ -131,12 +132,12 @@ export async function renderAlbumPage(page,{cover=false,pageNumber=1,years='',co
     if(photos[index])hits.push({rect:[x,y,w,h],index:page.photoStart+index});
   }
   function slot(i,options={}){const [x,y,w,h,polaroid]=albumPhotoSlots(template)[i];photoSlot(i,[x,y,w,h],{polaroid,...options});}
-  if(template==='cover')box(430,0,430,622,'#7fa3c3',[0,21,21,0]);else box(0,0,860,622,template==='anniversary'?'#fff6ec':'#fffaf0',21);
+  if(template==='cover')box(430,0,430,622,ALBUM_COVER_COLOR,[0,21,21,0]);else box(0,0,860,622,template==='anniversary'?'#fff6ec':'#fffaf0',21);
   if(template!=='cover'){
     text(r.date.replaceAll('-','.'),46,34,13,'#9d9c8d',false);text(pageNumber.toString().padStart(2,'0'),815,591,12,'#a6a393',false,'right');
   }
   if(template==='cover'){
-    box(430,0,10,622,'#eee8d9');box(441,0,2,622,'#a9c6dd');box(447,0,1,622,'#8fb0cb');text('雪海小屋',491,96,34,'#fff9e9');text('相册',494,148,19,'#f3ead8');text(years,494,570,14,'#f3ead8',false);
+    box(430,0,10,622,'#eee8d9');box(441,0,2,622,'#82a69d');box(447,0,1,622,'#4f776e');ctx.strokeStyle='rgba(239,214,160,.75)';ctx.lineWidth=1.5;ctx.strokeRect(470,24,366,574);text('雪海小屋',491,96,34,'#fff9e9');text('相册',494,148,19,'#f3ead8');text(years,494,570,14,'#f3ead8',false);
     const cp=(coverPhoto?await albumImage(coverPhoto.src):null)||defaults[3];
     const frameW=300,frameH=338,frameX=493,frameY=198,pad=10,bottom=36,photoW=frameW-pad*2,photoH=frameH-pad-bottom;
     ctx.save();ctx.translate(frameX+frameW/2,frameY+frameH/2);

@@ -52,32 +52,31 @@ export async function homeRemove(collection, id){
   return api(`/api/store/${collection}/${encodeURIComponent(id)}`, {method:'DELETE'});
 }
 
-export async function homeUploadDataUrl(dataUrl, kind='photos'){
+export async function homeUploadDataUrl(dataUrl, kind='photos', feature='未分类'){
   const data = await api('/api/media', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({kind, dataUrl})
+    body:JSON.stringify({kind, feature, dataUrl})
   });
   if(!data?.url)throw new Error('上传失败，请重试。');
   return data.url;
 }
 
-export async function homeUploadFile(file, kind='photos'){
-  const buffer = await file.arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  const chunk = 0x8000;
-  for(let i=0;i<bytes.length;i+=chunk)binary += String.fromCharCode(...bytes.subarray(i, i+chunk));
-  const data = await api('/api/media', {
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({
-      kind,
-      filename:file.name||'',
-      contentType:file.type||'',
-      base64:btoa(binary)
-    })
-  });
+export async function homeUploadFile(file, kind='photos', feature='未分类'){
+  const params = new URLSearchParams({kind, feature, filename:file.name||''});
+  let response;
+  try{
+    response = await fetch(`/api/media/raw?${params.toString()}`, {
+      method:'POST',
+      headers:{'Content-Type':file.type||'application/octet-stream'},
+      body:file
+    });
+  }catch{
+    throw new Error('上传失败，请确认小屋服务已启动。');
+  }
+  let data = null;
+  try{data = await response.json();}catch{}
+  if(!response.ok)throw new Error(data?.error||'上传失败，请重试。');
   if(!data?.url)throw new Error('上传失败，请重试。');
   return data.url;
 }

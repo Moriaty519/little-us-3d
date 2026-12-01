@@ -58,7 +58,7 @@ export function createPageTransition({room,home,hideHome}){
         if(operation!==op||!isCurrent()){if(operation===op)cancel();return false;}
         if(prepareError)throw prepareError;
       }
-      const flew=await animate(focused?(shelf?960:cinematicMatch?1080:820):160,p=>room?.featureFocusProgress(cinematicMatch?p*p*p*(p*(p*6-15)+10):p*p*(3-2*p)),token);
+      const flew=await animate(focused?(entrance==='gumball'?1100:shelf?960:cinematicMatch?1080:820):160,p=>room?.featureFocusProgress(cinematicMatch?p*p*p*(p*(p*6-15)+10):p*p*(3-2*p)),token);
       await Promise.race([prepared,op.cancelled]);
       if(!flew||operation!==op||!isCurrent()){if(operation===op)cancel();return false;}
       if(prepareError)throw prepareError;
@@ -111,12 +111,11 @@ export function createPageTransition({room,home,hideHome}){
         if(!lens||operation!==op||!isCurrent()){if(operation===op)cancel();return false;}
       }
       document.body.dataset.transitionPhase='arrive';
-      // The map page is already matched to the framed map underneath; show it
-      // atomically instead of letting foreground furniture show through a
-      // half-transparent page.
-      const instantMap=alignedMap&&!reduced.matches;
-      const arrived=await animate(instantMap?1:(alignedMap?400:mapMatch?400:680),p=>{
-        const ease=1-Math.pow(1-p,3),fade=instantMap?1:(alignedMap||mapMatch?p*p*(3-2*p):Math.min(1,ease/0.8));
+      // The map page is matched to the framed map underneath and nothing stands
+      // in front of the wall at the end of the flight, so only the frame and
+      // pins cross-fade, like the projection screen.
+      const arrived=await animate(alignedMap?360:mapMatch?400:680,p=>{
+        const ease=1-Math.pow(1-p,3),fade=alignedMap||mapMatch?p*p*(3-2*p):Math.min(1,ease/0.8);
         page.style.opacity=String(fade);home.style.opacity=alignedMap||mapMatch?'':String(1-fade);
         page.style.transform=reduced.matches||alignedMap||mapMatch?'':`scale(${1+.045*(1-ease)})`;
       },token);

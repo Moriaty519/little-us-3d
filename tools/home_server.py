@@ -10,6 +10,8 @@ import base64
 import json
 import mimetypes
 import re
+import shutil
+import time
 import socket
 import subprocess
 import threading
@@ -22,25 +24,23 @@ from functools import partial
 from http import HTTPStatus
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'dist'
 DATA = ROOT / '小屋数据'
-PHOTOS = DATA / '照片'
-VIDEOS = DATA / '视频'
-MUSIC = DATA / '音乐'
+DATA = ROOT / '小屋数据'
 DB = DATA / '数据库'
+TRASH = DATA / '回收站'
+FEATURES = ('相册', '足迹', '回忆墙', '影院', '录音台', 'KTV', '扭蛋')
+UNSORTED = '未分类'
+ALL_FEATURES = FEATURES + (UNSORTED,)
+KINDS = {'photos': '照片', 'videos': '视频', 'music': '音乐'}
 COLLECTIONS = {
     'memories': DB / 'memories.json',
     'journeys': DB / 'journeys.json',
     'albums': DB / 'albums.json',
     'settings': DB / 'settings.json',
-}
-MEDIA_DIRS = {
-    'photos': PHOTOS,
-    'videos': VIDEOS,
-    'music': MUSIC,
 }
 LOCK = threading.RLock()
 MAX_UPLOAD = 400 * 1024 * 1024
@@ -48,8 +48,11 @@ DATA_URL_RE = re.compile(r'^data:([a-z0-9.+/-]+);base64,([A-Za-z0-9+/=]+)$', re.
 
 
 def ensure_dirs():
-    for path in (PHOTOS, VIDEOS, MUSIC, DB):
-        path.mkdir(parents=True, exist_ok=True)
+    DB.mkdir(parents=True, exist_ok=True)
+    TRASH.mkdir(parents=True, exist_ok=True)
+    for feature in ALL_FEATURES:
+        for kind in KINDS.values():
+            (DATA / feature / kind).mkdir(parents=True, exist_ok=True)
     for path in COLLECTIONS.values():
         if not path.exists():
             path.write_text('[]' if path.name != 'settings.json' else '{}', encoding='utf-8')
@@ -136,32 +139,90 @@ def write_collection(name, data):
         tmp.replace(path)
 
 
-def save_bytes(kind, raw, content_type='', filename=''):
-    folder = MEDIA_DIRS[kind]
+def feature_for(collection, key, record=None):
+    if collection == 'memories':
+        return '回忆墙'
+    if collection == 'journeys':
+        return '足迹'
+    if collection == 'albums':
+        return '相册'
+    if collection == 'settings':
+        return {
+            'cinema-playlist': '影院',
+            'studio-videos': '录音台',
+            'ktv-playlist': 'KTV',
+            'album-cover': '相册',
+            'gumball-list': '扭蛋',
+        }.get(key, UNSORTED)
+    return UNSORTED
+
+
+def media_filename(content_type='', filename=''):
     mime = (content_type or '').split(';')[0].strip().lower()
     ext = {
         'image/jpeg': '.jpg', 'image/jpg': '.jpg', 'image/png': '.png', 'image/webp': '.webp',
         'audio/mpeg': '.mp3', 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/wav': '.wav',
         'audio/x-wav': '.wav', 'audio/ogg': '.ogg',
         'video/mp4': '.mp4', 'video/webm': '.webm', 'video/ogg': '.ogv', 'video/quicktime': '.mov',
+        'video/x-m4v': '.m4v',
     }.get(mime)
     if not ext and filename:
         suffix = Path(filename).suffix.lower()
-        if suffix in {'.jpg', '.jpeg', '.png', '.webp', '.mp3', '.m4a', '.wav', '.ogg', '.mp4', '.webm', '.ogv', '.mov'}:
+        if suffix in {'.jpg', '.jpeg', '.png', '.webp', '.mp3', '.m4a', '.wav', '.ogg', '.mp4', '.m4v', '.webm', '.ogv', '.mov'}:
             ext = '.jpg' if suffix == '.jpeg' else suffix
     if not ext:
         ext = '.bin'
-    name = f'{datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")}-{uuid.uuid4().hex[:10]}{ext}'
+    return f'{datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")}-{uuid.uuid4().hex[:10]}{ext}'
+
+
+def save_bytes(feature, kind, raw, content_type='', filename=''):
+    if feature not in ALL_FEATURES:
+        feature = UNSORTED
+    if kind not in KINDS:
+        raise ValueError('不支持的媒体类型。')
+    folder = DATA / feature / KINDS[kind]
+    folder.mkdir(parents=True, exist_ok=True)
+    name = media_filename(content_type, filename)
     (folder / name).write_bytes(raw)
-    chinese = {'photos': '照片', 'videos': '视频', 'music': '音乐'}[kind]
-    return f'/media/{chinese}/{name}'
+    return f'/media/{feature}/{KINDS[kind]}/{name}'
 
 
-def materialize(value):
+def save_stream(feature, kind, stream, length, content_type='', filename=''):
+    if feature not in ALL_FEATURES:
+        feature = UNSORTED
+    if kind not in KINDS:
+        raise ValueError('不支持的媒体类型。')
+    folder = DATA / feature / KINDS[kind]
+    folder.mkdir(parents=True, exist_ok=True)
+    name = media_filename(content_type, filename)
+    target = folder / name
+    remaining = int(length)
+    written = 0
+    try:
+        with target.open('wb') as handle:
+            while remaining > 0:
+                chunk = stream.read(min(1024 * 1024, remaining))
+                if not chunk:
+                    break
+                handle.write(chunk)
+                written += len(chunk)
+                remaining -= len(chunk)
+        if written != int(length):
+            raise ValueError('上传中断，文件没有保存完整。')
+    except Exception:
+        try:
+            target.unlink()
+        except OSError:
+            pass
+        raise
+    return f'/media/{feature}/{KINDS[kind]}/{name}'
+
+
+def materialize(value, feature=UNSORTED):
     if isinstance(value, dict):
-        return {k: materialize(v) for k, v in value.items()}
+        return {k: materialize(v, feature) for k, v in value.items()}
     if isinstance(value, list):
-        return [materialize(v) for v in value]
+        return [materialize(v, feature) for v in value]
     if not isinstance(value, str):
         return value
     match = DATA_URL_RE.match(value)
@@ -177,7 +238,100 @@ def materialize(value):
         kind = 'music'
     else:
         return value
-    return save_bytes(kind, raw, mime)
+    return save_bytes(feature, kind, raw, mime)
+
+
+def media_refs(value):
+    if isinstance(value, dict):
+        refs = set()
+        for item in value.values():
+            refs |= media_refs(item)
+        return refs
+    if isinstance(value, list):
+        refs = set()
+        for item in value:
+            refs |= media_refs(item)
+        return refs
+    if isinstance(value, str) and value.startswith('/media/'):
+        return {value}
+    return set()
+
+
+def ref_path(ref):
+    path = (DATA / ref[len('/media/'):]).resolve()
+    if not str(path).startswith(str(DATA.resolve()) + '/'):
+        return None
+    return path
+
+
+def move_to_trash_path(source, feature, kind):
+    target = TRASH / feature / kind / source.name
+    if target.exists():
+        stem, suffix = target.stem, target.suffix
+        index = 2
+        while (TRASH / feature / kind / f'{stem}-{index}{suffix}').exists():
+            index += 1
+        target = TRASH / feature / kind / f'{stem}-{index}{suffix}'
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(source), str(target))
+    return True
+
+
+def move_to_trash_ref(ref):
+    path = ref_path(ref)
+    if not path or not path.is_file():
+        return False
+    rel = path.relative_to(DATA)
+    if len(rel.parts) < 3:
+        return False
+    return move_to_trash_path(path, rel.parts[0], rel.parts[1])
+
+
+def all_media_refs():
+    refs = set()
+    for name in COLLECTIONS:
+        try:
+            refs |= media_refs(read_collection(name))
+        except Exception:
+            pass
+    return refs
+
+
+def trash_unreferenced(refs):
+    if not refs:
+        return 0
+    current = all_media_refs()
+    moved = 0
+    for ref in refs:
+        if ref in current:
+            continue
+        if move_to_trash_ref(ref):
+            moved += 1
+    return moved
+
+
+def reconcile_media(grace_seconds=3600):
+    refs = all_media_refs()
+    now = time.time()
+    moved = 0
+    for feature in ALL_FEATURES:
+        for kind in KINDS.values():
+            folder = DATA / feature / kind
+            if not folder.is_dir():
+                continue
+            for path in folder.iterdir():
+                if not path.is_file():
+                    continue
+                if f'/media/{feature}/{kind}/{path.name}' in refs:
+                    continue
+                try:
+                    if now - path.stat().st_mtime < grace_seconds:
+                        continue
+                except OSError:
+                    continue
+                if move_to_trash_path(path, feature, kind):
+                    moved += 1
+    return moved
 
 
 class HomeHandler(SimpleHTTPRequestHandler):
@@ -281,22 +435,29 @@ class HomeHandler(SimpleHTTPRequestHandler):
             self.send_json({'error': 'bad path'}, HTTPStatus.BAD_REQUEST)
             return
         try:
-            body = materialize(json.loads(self.read_body(32 * 1024 * 1024).decode('utf-8')))
+            incoming = json.loads(self.read_body(32 * 1024 * 1024).decode('utf-8'))
+            if not isinstance(incoming, dict):
+                raise ValueError('记录格式不正确。')
             collection, key = parts[2], parts[3]
+            feature = feature_for(collection, key, incoming)
+            body = materialize(incoming, feature)
             data = read_collection(collection)
             if collection == 'settings':
-                if not isinstance(body, dict):
-                    raise ValueError('设置格式不正确。')
+                old = data.get(key)
+            else:
+                old = next((r for r in data if str(r.get('id')) == key), None)
+            if collection == 'settings':
                 body = {**body, 'id': key}
                 data[key] = body
                 write_collection(collection, data)
-                self.send_json(body)
-                return
-            if not isinstance(body, dict) or str(body.get('id')) != key:
-                raise ValueError('记录格式不正确。')
-            items = [r for r in data if str(r.get('id')) != key]
-            items.append(body)
-            write_collection(collection, items)
+            else:
+                if str(body.get('id')) != key:
+                    raise ValueError('记录格式不正确。')
+                items = [r for r in data if str(r.get('id')) != key]
+                items.append(body)
+                write_collection(collection, items)
+            trash_unreferenced(set(media_refs(old)) - set(media_refs(body)))
+            reconcile_media(3600)
             self.send_json(body)
         except Exception as exc:
             self.send_json({'error': str(exc)}, HTTPStatus.BAD_REQUEST)
@@ -310,61 +471,96 @@ class HomeHandler(SimpleHTTPRequestHandler):
         collection, key = parts[2], parts[3]
         data = read_collection(collection)
         if collection == 'settings':
+            old = data.get(key)
             data.pop(key, None)
             write_collection(collection, data)
         else:
+            old = next((r for r in data if str(r.get('id')) == key), None)
             write_collection(collection, [r for r in data if str(r.get('id')) != key])
+        trash_unreferenced(set(media_refs(old)))
+        reconcile_media(3600)
         self.send_json({'ok': True})
 
     def do_POST(self):
-        path = unquote(urlparse(self.path).path)
+        parsed = urlparse(self.path)
+        path = unquote(parsed.path)
+        if path == '/api/media/raw':
+            try:
+                query = parse_qs(parsed.query)
+                kind = (query.get('kind') or ['photos'])[0]
+                feature = (query.get('feature') or [UNSORTED])[0]
+                filename = (query.get('filename') or [''])[0]
+                if kind not in KINDS:
+                    raise ValueError('不支持的媒体类型。')
+                if feature not in ALL_FEATURES:
+                    raise ValueError('未知的功能分类。')
+                length = int(self.headers.get('Content-Length') or 0)
+                if length <= 0:
+                    raise ValueError('文件为空。')
+                url = save_stream(feature, kind, self.rfile, length, self.headers.get('Content-Type') or '', filename)
+                self.send_json({'url': url, 'kind': kind, 'feature': feature})
+            except Exception as exc:
+                self.send_json({'error': str(exc)}, HTTPStatus.BAD_REQUEST)
+            return
         if path == '/api/media':
             try:
                 body = json.loads(self.read_body().decode('utf-8'))
                 kind = body.get('kind') or 'photos'
-                if kind not in MEDIA_DIRS:
+                if kind not in KINDS:
                     raise ValueError('不支持的媒体类型。')
+                feature = body.get('feature') or UNSORTED
+                if feature not in ALL_FEATURES:
+                    raise ValueError('未知的功能分类。')
                 if body.get('dataUrl'):
-                    url = materialize(body['dataUrl'])
+                    url = materialize(body['dataUrl'], feature)
                     if not isinstance(url, str) or not url.startswith('/media/'):
                         raise ValueError('无法保存这个文件。')
-                    self.send_json({'url': url, 'kind': kind})
+                    self.send_json({'url': url, 'kind': kind, 'feature': feature})
                     return
                 raw = base64.b64decode(body.get('base64') or '')
                 if len(raw) > MAX_UPLOAD:
                     raise ValueError('文件太大了，请换小一些的。')
-                url = save_bytes(kind, raw, body.get('contentType') or '', body.get('filename') or '')
-                self.send_json({'url': url, 'kind': kind})
+                url = save_bytes(feature, kind, raw, body.get('contentType') or '', body.get('filename') or '')
+                self.send_json({'url': url, 'kind': kind, 'feature': feature})
             except Exception as exc:
                 self.send_json({'error': str(exc)}, HTTPStatus.BAD_REQUEST)
             return
         if path == '/api/import':
             try:
-                payload = materialize(json.loads(self.read_body(150 * 1024 * 1024).decode('utf-8')))
+                payload = json.loads(self.read_body(150 * 1024 * 1024).decode('utf-8'))
+                if not isinstance(payload, dict):
+                    raise ValueError('备份格式不正确。')
+                old_refs = all_media_refs()
                 if isinstance(payload.get('memories'), list):
-                    write_collection('memories', payload['memories'])
+                    write_collection('memories', materialize(payload['memories'], '回忆墙'))
                 if isinstance(payload.get('journeys'), list):
-                    write_collection('journeys', payload['journeys'])
+                    write_collection('journeys', materialize(payload['journeys'], '足迹'))
                 if isinstance(payload.get('albums'), list):
-                    write_collection('albums', payload['albums'])
+                    write_collection('albums', materialize(payload['albums'], '相册'))
                 settings = read_collection('settings')
                 if 'cinema' in payload:
                     if payload['cinema'] is None:
                         settings.pop('cinema-playlist', None)
                     else:
-                        settings['cinema-playlist'] = payload['cinema']
+                        settings['cinema-playlist'] = materialize(payload['cinema'], '影院')
                 if 'ktv' in payload:
                     if payload['ktv'] is None:
                         settings.pop('ktv-playlist', None)
                     else:
-                        settings['ktv-playlist'] = payload['ktv']
+                        settings['ktv-playlist'] = materialize(payload['ktv'], 'KTV')
+                if 'studio' in payload:
+                    if payload['studio'] is None:
+                        settings.pop('studio-videos', None)
+                    else:
+                        settings['studio-videos'] = materialize(payload['studio'], '录音台')
                 write_collection('settings', settings)
+                trash_unreferenced(old_refs - all_media_refs())
+                reconcile_media(3600)
                 self.send_json({'ok': True})
             except Exception as exc:
                 self.send_json({'error': str(exc)}, HTTPStatus.BAD_REQUEST)
             return
         self.send_json({'error': 'bad path'}, HTTPStatus.BAD_REQUEST)
-
 
 def main():
     parser = argparse.ArgumentParser(description='雪海小屋 · 家庭局域网服务')
@@ -375,6 +571,7 @@ def main():
     if not DIST.exists():
         raise SystemExit('还没有 dist/，请先运行：python3 tools/build.py')
     ensure_dirs()
+    reconcile_media(3600)
 
     existing = probe_home(args.port)
     if existing:
