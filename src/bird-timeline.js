@@ -6,7 +6,7 @@ import { confirmAction,installDateSelect } from './ui.js';
 // A standalone vertical photo timeline for Lumi's growth. Bird photos are
 // grouped by shooting day: one album-style record per date, with all photos of
 // that day inside it. The album book/template UI is not used here.
-export function createBirdTimeline({compressPhoto,onOpen,onClose}){
+export function createBirdTimeline({compressPhoto,onOpen,onClose,onPreview=()=>{}}){
   const $=id=>document.getElementById(id);
   const page=$('bird-page'),list=$('bird-timeline'),empty=$('bird-empty'),dialog=$('bird-dialog');
   const form=$('bird-form'),fileInput=$('bird-file');
@@ -21,6 +21,15 @@ export function createBirdTimeline({compressPhoto,onOpen,onClose}){
   function clearError(){$('bird-error').hidden=true;$('bird-error').textContent='';}
   function sortRecords(){records.sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id));}
   function uniquePhotos(photos){const seen=new Set();return photos.filter(photo=>photo&&photo.src&&!seen.has(photo.src)&&seen.add(photo.src));}
+  function previewRecord(record,index){
+    const photos=(record.photos||[]).map(photo=>({src:photo.src,alt:record.title||record.date}));
+    onPreview(photos,index);
+  }
+  function makePreviewable(img,record,index){
+    img.classList.add('bird-photo-click');img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','放大查看'+(record.title||record.date)+'的照片');
+    img.onclick=()=>previewRecord(record,index);
+    img.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();previewRecord(record,index);}};
+  }
   function dateParts(date){const [year,month,day]=String(date||'').split('-');return {year:year||'',month:month?String(+month):'',day:day?String(+day):''};}
 
   async function normalizeBirdRecords(){
@@ -79,10 +88,10 @@ export function createBirdTimeline({compressPhoto,onOpen,onClose}){
       const date=document.createElement('div');date.className='bird-date';const day=document.createElement('strong');day.textContent=parts.day;const month=document.createElement('span');month.textContent=`${parts.month} 月`;date.append(day,month);
       const card=document.createElement('div');card.className='bird-card';
       if(record.photos.length===1){
-        const img=document.createElement('img');img.src=record.photos[0].src;img.alt=record.title||record.date;img.loading='lazy';img.decoding='async';card.append(img);
+        const img=document.createElement('img');img.src=record.photos[0].src;img.alt=record.title||record.date;img.loading='lazy';img.decoding='async';makePreviewable(img,record,0);card.append(img);
       }else{
         const grid=document.createElement('div');grid.className='bird-photo-grid';grid.dataset.count=String(record.photos.length);
-        for(const photo of record.photos){const img=document.createElement('img');img.src=photo.src;img.alt=record.title||record.date;img.loading='lazy';img.decoding='async';grid.append(img);}
+        record.photos.forEach((photo,index)=>{const img=document.createElement('img');img.src=photo.src;img.alt=record.title||record.date;img.loading='lazy';img.decoding='async';makePreviewable(img,record,index);grid.append(img);});
         card.append(grid);
       }
       const body=document.createElement('div');body.className='bird-body';
@@ -90,8 +99,7 @@ export function createBirdTimeline({compressPhoto,onOpen,onClose}){
       if(record.note){const note=document.createElement('p');note.textContent=record.note;body.append(note);}
       const count=document.createElement('span');count.className='bird-photo-count';count.textContent=`${record.photos.length} 张照片`;body.append(count);
       const actions=document.createElement('div');actions.className='bird-actions';
-      const edit=document.createElement('button');edit.type='button';edit.textContent='编辑';edit.onclick=()=>openEditor(record);actions.append(edit);
-      const remove=document.createElement('button');remove.type='button';remove.textContent='删除';remove.onclick=()=>removeRecord(record);actions.append(remove);
+      const edit=document.createElement('button');edit.type='button';edit.className='bird-edit';edit.setAttribute('aria-label','编辑 Lumi 的照片');edit.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.6 14.4 4.5 10.7 12.8 2.4a1.5 1.5 0 0 1 2.1 0l1.6 1.6a1.5 1.5 0 0 1 0 2.1l-8.3 8.3-3.8.9z"/><path d="m11.2 4 3.9 3.9"/></svg>';edit.onclick=()=>openEditor(record);actions.append(edit);
       body.append(actions);card.append(body);article.append(date,card);list.append(article);
     }
   }
@@ -128,7 +136,7 @@ export function createBirdTimeline({compressPhoto,onOpen,onClose}){
     if(processing||saving)return;
     editing=record;
     draftPhotos=record?(record.photos||[]).map(photo=>({src:photo.src,date:record.date})):[];
-    form.reset();$('bird-dialog-title').textContent=record?'编辑小鸟照片':'添加小鸟照片';
+    form.reset();$('bird-dialog-title').textContent=record?'编辑 Lumi 的照片':'添加 Lumi 的照片';
     $('bird-date').value=record?.date||today();$('bird-title').value=record?.title||'';$('bird-note').value=record?.note||'';
     $('bird-delete').hidden=!record;$('bird-save').disabled=false;$('bird-file').value='';$('bird-error').hidden=true;renderDrafts();
     dialog.showModal();setTimeout(()=>$('bird-title').focus(),0);
@@ -194,7 +202,7 @@ export function createBirdTimeline({compressPhoto,onOpen,onClose}){
   }
   async function removeRecord(record){
     if(!record||saving)return;
-    if(!await confirmAction('删除这一天的照片？',`${record.date} · ${record.photos?.length||0} 张照片会从成长时间线删除。`,'删除','取消'))return;
+    if(!await confirmAction('删除这一天的照片？',`${record.date} · ${record.photos?.length||0} 张照片会从 Lumi 的家删除。`,'删除','取消'))return;
     try{saving=true;await albumRemove(record.id);records=records.filter(item=>item.id!==record.id);render();toast('照片已删除');}
     catch{toast('删除失败，请重试。');}
     finally{saving=false;}

@@ -12,11 +12,12 @@ export function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,o
   const make=(parent,tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;parent.append(node);return node;};
   const button=(parent,text,action,className)=>{const b=make(parent,'button',text,className);b.type='button';b.onclick=action;return b;};
   const isBirdRecord=record=>String(record?.id||'').startsWith('bird-');
+  const isWallRecord=record=>String(record?.id||'').startsWith('wall-');
   function toast(message){el('album-toast').textContent=message;el('album-toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el('album-toast').classList.remove('show'),1600);}
   function error(message){el('album-form-error').textContent=message;el('album-form-error').hidden=false;}
   async function guard(){return !saving&&(!dirty||await confirmAction('放弃修改？','未保存的内容会丢失。'));}
   function setBusy(value){busy=value;const editorDelete=el('album-editor-delete');if(editorDelete)editorDelete.disabled=value||saving||!editingId;el('album-year').disabled=value;for(const item of el('album-months').querySelectorAll('button'))item.disabled=value;for(const item of el('album-days').querySelectorAll('button'))item.disabled=value;el('album-prev').disabled=value||index===0;el('album-next').disabled=value||index===pages.length-1;el('album-stage').setAttribute('aria-busy',String(value));page.classList.toggle('album-has-days',!el('album-days').hidden);}
-  function rebuild(key=pages[index]?.key){const visible=records.filter(r=>birdMode?isBirdRecord(r):!isBirdRecord(r));pages=[{key:'cover',cover:true},...albumPaginate([...visible,...(birdMode||samplesHidden?[]:samples)],albumMeasure)];index=Math.max(0,pages.findIndex(p=>p.key===key));timeline();updateInfo();if(onCoverChange&&!birdMode)Promise.resolve(onCoverChange(pages,coverPhoto)).catch(console.error);if(opened&&!editing)paint(pages,index);if(feedOpen)renderFeed();}
+  function rebuild(key=pages[index]?.key){const visible=records.filter(r=>birdMode?isBirdRecord(r):!isBirdRecord(r)&&!isWallRecord(r));pages=[{key:'cover',cover:true},...albumPaginate([...visible,...(birdMode||samplesHidden?[]:samples)],albumMeasure)];index=Math.max(0,pages.findIndex(p=>p.key===key));timeline();updateInfo();if(onCoverChange&&!birdMode)Promise.resolve(onCoverChange(pages,coverPhoto)).catch(console.error);if(opened&&!editing)paint(pages,index);if(feedOpen)renderFeed();}
   function currentCoverPhoto(){return editingCover?(draftPhotos[0]||null):coverPhoto;}
   function timeline(){
     const yearSelect=el('album-year'),chosen=yearSelect.value,years=[...new Set(pages.filter(p=>p.record).map(p=>p.record.date.slice(0,4)))].sort();
@@ -255,7 +256,7 @@ export function createAlbumApp({compressPhoto,onOpen,onClose,onExport,onImport,o
   }
   function showPhoto(record,at){if(!record.photos.length)return;lightboxRecord=record;lightboxIndex=at;renderPhoto();el('album-lightbox').showModal();}
   function feedStories(){
-    const visible=[...records].filter(r=>!r.sample&&(birdMode?isBirdRecord(r):!isBirdRecord(r)));
+    const visible=[...records].filter(r=>!r.sample&&(birdMode?isBirdRecord(r):!isBirdRecord(r)&&!isWallRecord(r)));
     return birdMode?visible.sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt.localeCompare(b.createdAt)||a.id.localeCompare(b.id)):visible.sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt)||a.id.localeCompare(b.id));
   }
   function mosaicCount(total){if(total<=0)return 0;return Math.min(9,total);}

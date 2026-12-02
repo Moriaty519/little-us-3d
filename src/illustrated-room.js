@@ -5,6 +5,7 @@ import { drawChinaMap } from './china-map.js';
 import { createBirdCharacter } from './bird-character.js';
 import { applyHandDrawnStyle } from './hand-drawn-style.js';
 import { createPegboardAlbum } from './pegboard-album.js';
+import { BUILT_IN_WALL_PHOTOS } from './built-in-photos.js';
 
 // The living room redrawn as a cozy isometric illustration. Only the layout of
 // the original room is kept; every object is rebuilt in the new style. Object
@@ -528,7 +529,7 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
       ctx.fillStyle='#4a3f33';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 64px "Songti SC",serif';ctx.fillText('美食扭蛋机',w/2,h*.42);
       ctx.fillStyle='#8a7a66';ctx.font='500 22px Georgia,serif';ctx.fillText('GUMBALLS',w/2,h*.72);
     },512,220);
-    const nameplate=add(gumball,new THREE.PlaneGeometry(.86,.37),new THREE.MeshBasicMaterial({map:plate,transparent:true,toneMapped:false}),0,.99,.66);
+    const nameplate=add(gumball,new THREE.PlaneGeometry(.86,.37),new THREE.MeshStandardMaterial({map:plate,transparent:true,roughness:.82,metalness:0,alphaTest:.02}),0,.99,.66);
     nameplate.castShadow=nameplate.receiveShadow=false;
     const coin=box(gumball,.73,.97,.68,.16,.26,.04,chrome,.03);coin.castShadow=true;
     box(gumball,.73,.95,.71,.03,.1,.02,dark,0);
@@ -576,21 +577,46 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
       ctx.fillStyle='#4b3a2c';ctx.font=`600 ${H*.075}px "Songti SC",serif`;ctx.textAlign='center';ctx.fillText('雪海小屋 · 今晚放映',W/2,H*.18);
     }
   }
-  const consoleDoors=[],consoleDrawers=[];
+  function drawerPhotoSlot(ctx,W,H){
+    ctx.fillStyle='#efe6d4';ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='#d8c9aa';ctx.lineWidth=6;ctx.strokeRect(12,12,W-24,H-24);
+    ctx.fillStyle='#d8c9aa';ctx.beginPath();ctx.arc(W*.52,H*.42,H*.09,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(W*.3,H*.72);ctx.lineTo(W*.45,H*.54);ctx.lineTo(W*.58,H*.68);ctx.lineTo(W*.7,H*.48);ctx.lineTo(W*.78,H*.72);ctx.closePath();ctx.fill();
+  }
+  const consoleDoors=[],consoleDrawers=[],drawerPhotoMats=[],drawerPhotoSlots=[];
+  let drawerPhotoGeneration=0;
   const console=group(room,PROJECTION_X,FLOOR,-2.65,{id:'console',name:'Oak media console'});
   {
     for(const x of [-1.1,1.1])for(const z of [-.28,.28])cyl(console,x,.07,z,.04,.03,.14,walnut,10);
     box(console,0,.89,0,2.6,.06,.82,wood(C.oakLight,{seed:22}),.01);
     const front=wood(C.oakLight,{vertical:true,seed:23}),inner=wood(C.oakDark,{seed:61});
-    box(console,0,.5,-.355,2.5,.72,.03,inner,.004);
+    box(console,0,.5,-.355,2.42,.72,.03,inner,.004);
     for(const s of [-1,1])box(console,s*1.23,.5,0,.04,.72,.74,oak,.006);
-    box(console,0,.16,0,2.5,.04,.74,inner,.004);
-    box(console,0,.84,0,2.5,.04,.74,inner,.004);
+    box(console,0,.16,0,2.42,.04,.74,inner,.004);
+    box(console,0,.84,0,2.42,.04,.74,inner,.004);
     for(const s of [-1,1])box(console,s*.46,.5,0,.03,.66,.7,inner,.004);
     for(const s of [-1,1])box(console,s*.845,.5,0,.7,.025,.7,inner,.004);
     for(const [s,items] of [[-1,[['#4f6f9a',-.96,.33,.05,.34,.28,.5],['#c4664a',-.62,.32,.02,.2,.26,.42],['#d5a24d',-1.02,.65,0,.26,.28,.34]]],[1,[['#5e8a80',.78,.33,0,.5,.3,.44],['#e3d3ad',1.02,.62,0,.3,.22,.38],['#c4664a',.7,.66,0,.22,.2,.3]]]]) for(const [c,x,y,z,w,h,d] of items)box(console,x,y,z,w,h,d,M(c),.008);
     for(const s of [-1,1]){const id=s<0?'tv-door-l':'tv-door-r';const pivot=group(console,s*1.23,.5,.395,{id});box(pivot,-s*.37,0,0,.74,.62,.03,front,.006);box(pivot,-s*.66,0,.015,.03,.18,.03,M(C.walnut),.006);consoleDoors.push({pivot,s,id});}
-    for(const [i,y] of [[0,.35],[1,.66]]){const id='tv-drawer-'+(i+1);const g=group(console,0,y,.395,{id});box(g,0,0,0,.86,.28,.03,front,.006);box(g,0,-.13,-.3,.8,.03,.58,inner,.004);for(const sx of [-1,1])box(g,sx*.4,-.02,-.3,.025,.24,.58,inner,.004);box(g,0,-.02,-.585,.8,.24,.02,inner,.004);box(g,0,.06,.02,.2,.03,.03,M(C.walnut),.006);box(g,-.24,.02,-.25,.3,.12,.2,M('#4f6f9a'),.01);box(g,.22,.02,-.28,.18,.08,.22,M('#c4664a'),.01);consoleDrawers.push({group:g,id});}
+    for(const [i,y] of [[0,.35],[1,.66]]){const id='tv-drawer-'+(i+1);const g=group(console,0,y,.395,{id});box(g,0,0,0,.86,.28,.03,front,.006);box(g,0,-.13,-.3,.8,.03,.58,inner,.004);for(const sx of [-1,1])box(g,sx*.4,-.02,-.3,.025,.24,.58,inner,.004);box(g,0,-.02,-.585,.8,.24,.02,inner,.004);box(g,0,.06,.02,.2,.03,.03,M(C.walnut),.006);
+      if(i===0){box(g,-.24,.02,-.25,.3,.12,.2,M('#4f6f9a'),.01);box(g,.22,.02,-.28,.18,.08,.22,M('#c4664a'),.01);}
+      else{
+        box(g,0,-.07,-.3,.8,.08,.52,M('#e8dcc4'),.008);
+        const photos=group(g,0,0,0,{id:'drawer-photos',name:'Two photos in the top drawer'});
+        const slots=[
+          {x:-.21,z:-.3,w:.23,h:.307,texW:240,texH:320},
+          {x:.13,z:-.3,w:.32,h:.237,texW:320,texH:237}
+        ];
+        slots.forEach((slot,index)=>{
+          const card=group(photos,slot.x,-.015,slot.z,{ry:(index-.5)*.04});card.rotation.x=.1;
+          box(card,0,0,0,slot.w,.012,slot.h,M('#fbf7ee'),.004);
+          const mat=new THREE.MeshBasicMaterial({map:canvasTexture((ctx,W,H)=>drawerPhotoSlot(ctx,W,H),slot.texW,slot.texH),toneMapped:false});
+          const image=add(card,new THREE.PlaneGeometry(slot.w*.86,slot.h*.86),mat,0,.008,0);
+          image.rotation.x=-Math.PI/2;image.castShadow=false;image.receiveShadow=true;
+          drawerPhotoMats.push(mat);drawerPhotoSlots.push(slot);
+        });
+      }
+      consoleDrawers.push({group:g,id});}
     ['#4f6f9a','#c4664a','#e3d3ad','#5e8a80','#d5a24d'].forEach((c,i)=>{const b=box(console,-1.12+i*.09,1.1+i%2*.02,-.05-i%2*.012,.075,.38+i%2*.04,.3-i%2*.03,M(c),.006);if(i===0)b.rotation.z=.08;if(i===4)b.rotation.z=-.12;});
     // Plates sit against the outer books; the feet slide underneath them.
     for(const [x,dir] of [[-1.186,1],[-.682,-1]]){
@@ -642,6 +668,27 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
   guitarPortal.position.set(0,1.28,.3);guitarPortal.visible=false;guitarPortal.raycast=()=>{};guitar.add(guitarPortal);
   contact(room,.78,-3.0,1.2,.8,.24);
 
+  async function setDrawerPhotos(items=[]){
+    const generation=++drawerPhotoGeneration;
+    const images=await Promise.all(items.slice(0,2).map(async item=>{
+      const image=new Image();image.src=item.src;
+      try{await image.decode();return image;}catch{return null;}
+    }));
+    if(generation!==drawerPhotoGeneration)return;
+    const ordered=[...images].sort((a,b)=>(a?a.width/a.height:Infinity)-(b?b.width/b.height:Infinity));
+    drawerPhotoMats.forEach((mat,i)=>{
+      const slot=drawerPhotoSlots[i];
+      const map=canvasTexture((ctx,W,H)=>{
+        ctx.fillStyle='#efe6d4';ctx.fillRect(0,0,W,H);
+        const image=ordered[i];
+        if(!image){drawerPhotoSlot(ctx,W,H);return;}
+        const fit=Math.max(W/image.width,H/image.height);
+        ctx.drawImage(image,(W-image.width*fit)/2,(H-image.height*fit)/2,image.width*fit,image.height*fit);
+      },slot.texW,slot.texH);
+      mat.map?.dispose();mat.map=map;mat.needsUpdate=true;
+    });
+    onChange();
+  }
   const studioDrawers=[];
   const studio=group(room,2.8,FLOOR,-2.36,{id:'studio',name:'Recording desk'});
   {
@@ -715,9 +762,16 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
     for(const x of [-1.32,1.32])box(photoWall,x,0,.02,.06,2.16,.08,walnut,.008);
     for(const y of [-1.07,1.07])box(photoWall,0,y,.02,2.7,.06,.07,walnut,.008);
     // Cards and journal carry live data: memory photos and the album cover.
+    const wallScale=.000112,wallPad=.032;
+    const wallPositions=[{x:-.78,y:.55,angle:.05},{x:-.02,y:.62,angle:-.03},{x:-.88,y:-.28,angle:.04},{x:-.32,y:-.55,angle:-.05},{x:.07,y:-.62,angle:.03}];
+    const wallBoosts=[1,1.18,1,1.18,1.18];
+    const wallLayout=BUILT_IN_WALL_PHOTOS.map((photo,i)=>{
+      const spot=wallPositions[i]||wallPositions[wallPositions.length-1],boost=wallBoosts[i]||1,photoW=photo.width*wallScale*boost,photoH=photo.height*wallScale*boost,base=512,wide=photoW>=photoH;
+      return {...spot,photoW,photoH,w:photoW+wallPad*2,h:photoH+wallPad*2,texW:wide?base:Math.max(1,Math.round(base*photoW/photoH)),texH:wide?Math.max(1,Math.round(base*photoH/photoW)):base};
+    });
     pegboard=createPegboardAlbum({texture:(draw,w,h)=>canvasTexture(draw,w,h),onChange,
-      fallback:(ctx,W,H,i)=>{ART[CARD_ART[i]](ctx,W,H);inkOutline(ctx,W,H,4);}});
-    photoWall.add(pegboard.group);
+      fallback:(ctx,W,H,i)=>{ART[CARD_ART[i%5]](ctx,W,H);inkOutline(ctx,W,H,4);},layout:wallLayout});
+    pegboard.group.userData.objectId='photos';photoWall.add(pegboard.group);
     // Fairy lights strung across the top of the board.
     const bulbs=M('#ffe7a8',{emissive:new THREE.Color('#d99a2e'),emissiveIntensity:.6});
     const string=new THREE.CatmullRomCurve3([[-1.25,.98,.08],[-.6,.86,.1],[0,.92,.1],[.6,.85,.1],[1.25,.98,.08]].map(p=>new THREE.Vector3(...p)));
@@ -933,8 +987,8 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
     const dt=cabinetLast===null?0:Math.min(.06,Math.max(0,(time-cabinetLast)/1000));cabinetLast=time;let changed=false;
     for(const id in cabinetTarget){const goal=cabinetTarget[id],v=cabinetValue[id];const n=Math.abs(goal-v)<.005?goal:v+(goal-v)*Math.min(1,dt*12);if(n!==v){cabinetValue[id]=n;changed=true;}}
     for(const d of consoleDoors)d.pivot.rotation.y=d.s*cabinetValue[d.id]*1.2;
-    for(const d of consoleDrawers)d.group.position.z=.375+cabinetValue[d.id]*.3;
-    for(const d of studioDrawers)d.group.position.z=.46+cabinetValue[d.id]*.32;
+    for(const d of consoleDrawers)d.group.position.z=.375+cabinetValue[d.id]*.42;
+    for(const d of studioDrawers)d.group.position.z=.46+cabinetValue[d.id]*.44;
     return changed;
   }
   return {
@@ -942,7 +996,7 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
     setFurniture,furniture:()=>({...furniture}),
     toggleCabinet,updateCabinets,cabinets:()=>({...cabinetTarget}),
     map,mapSurface,screen,filmPlane,film,drawDefaultFilm,SCREEN_CENTER,
-    photoWall,pegboard,guitar,guitarPortal,studio,headphones,gumball,bird,birdCharacter,
+    photoWall,pegboard,guitar,guitarPortal,studio,headphones,gumball,bird,birdCharacter,setDrawerPhotos,
     house:birdCharacter.group.parent,
     popUp:{
       leftWall:[leftWall],backWall:[backWall,screen,headphones,photoWall],

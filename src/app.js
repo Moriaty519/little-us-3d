@@ -14,6 +14,7 @@ import { createCinemaApp } from './cinema-app.js';
 import { mergeCinema } from './cinema-storage.js';
 import { createPageTransition } from './page-transition.js';
 import { createBirdTour } from './bird-tour.js';
+import { BUILT_IN_DRAWER_PHOTOS, BUILT_IN_WALL_PHOTOS, BUILT_IN_VASE_PHOTOS } from './built-in-photos.js';
 
 // A fresh document always starts with the letter and the interactive home.
 if(location.hash)history.replaceState(null,'',location.pathname+location.search);
@@ -51,7 +52,7 @@ document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.datase
 installDateSelect('album-date');
 installDateSelect('memory-date');
 const OBJECTS={guitar:{name:'吉他',icon:'music'},studio:{name:'录音台',icon:'mic'},screen:{name:'幕布',icon:'film'},photos:{name:'照片墙',icon:'photo'},vase:{name:'花瓶',icon:'vase'},bird:{name:'小鸟屋',icon:'home'},sofa:{name:'沙发',icon:'heart'}};
-let albumRoomPages=[],memories=[],selectedId=null,roomView,birdTour,travelApp,albumApp,birdTimeline,cinemaApp,studioApp,gumballApp,openingApp,pageTransition,editingId=null,formObjectId=null,draftPhoto=null,photoTask=null,photoGeneration=0,storageReady=false,memoryDirty=false,memorySaving=false,importing=false;
+let albumRoomPages=[],memories=[],selectedId=null,roomView,birdTour,travelApp,albumApp,birdTimeline,cinemaApp,studioApp,gumballApp,openingApp,pageTransition,editingId=null,formObjectId=null,draftPhoto=null,photoTask=null,photoGeneration=0,storageReady=false,memoryDirty=false,memorySaving=false,importing=false,photoViewerPhotos=[],photoViewerIndex=0;
 let nightChoice=false;try{nightChoice=localStorage.getItem('little-us-mood')==='night';}catch{}
 function localDate(){const now=new Date();return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;}
 let toastTimer;
@@ -59,8 +60,31 @@ function toast(message){$('toast').textContent=message;$('toast').classList.add(
 function sortedMemories(){return [...memories].sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));}
 function addText(parent,tag,text,className){const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;parent.append(el);return el;}
 function objectMemory(objectId){return sortedMemories().find(record=>record.objectId===objectId)||null;}
+function renderDrawerPhotos(){
+  $('object-title').textContent='十年前初次相遇珍贵影像';
+  const box=$('object-memories');box.replaceChildren();$('object-add').hidden=true;
+  const grid=document.createElement('div');grid.className='drawer-photo-grid';
+  BUILT_IN_DRAWER_PHOTOS.forEach((photo,index)=>{
+    const card=document.createElement('article');card.className='drawer-photo';
+    const img=document.createElement('img');img.src=photo.src;img.alt=photo.alt||`抽屉照片${index+1}`;img.loading='lazy';img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','放大查看这张照片');img.onclick=()=>openPhotoViewer(BUILT_IN_DRAWER_PHOTOS,index);card.append(img);grid.append(card);
+  });
+  box.append(grid);
+}
+function renderVaseEasterEgg(){
+  $('object-title').textContent='给小哭包送的第一束花';
+  const box=$('object-memories');box.replaceChildren();$('object-add').hidden=true;
+  const wrap=document.createElement('div');wrap.className='vase-photo-single';
+  BUILT_IN_VASE_PHOTOS.forEach((photo,index)=>{const img=document.createElement('img');img.src=photo.src;img.alt=photo.alt||'花瓶彩蛋照片';img.loading='lazy';img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label','放大查看这张照片');img.onclick=()=>openPhotoViewer(BUILT_IN_VASE_PHOTOS,index);wrap.append(img);});
+  box.append(wrap);
+}
+function openPhotoViewer(list,index=0){const viewer=$('photo-viewer'),image=$('photo-viewer-image');if(!viewer||!image||!list?.length)return;photoViewerPhotos=list;photoViewerIndex=Math.max(0,Math.min(list.length-1,index));const photo=photoViewerPhotos[photoViewerIndex];image.src=photo.src;image.alt=photo.alt||'';$('photo-viewer-count').textContent=`${photoViewerIndex+1} / ${photoViewerPhotos.length}`;$('photo-viewer-prev').disabled=photoViewerIndex===0;$('photo-viewer-next').disabled=photoViewerIndex===photoViewerPhotos.length-1;if(!viewer.open)viewer.showModal();}
+function stepPhotoViewer(delta){if(!photoViewerPhotos.length)return;const next=Math.max(0,Math.min(photoViewerPhotos.length-1,photoViewerIndex+delta));if(next===photoViewerIndex)return;openPhotoViewer(photoViewerPhotos,next);}
 function renderObject(){
-  if(!selectedId)return;const object=OBJECTS[selectedId],record=objectMemory(selectedId);
+  if(!selectedId)return;
+  if(selectedId==='drawer-photos'){renderDrawerPhotos();return;}
+  if(selectedId==='vase'){renderVaseEasterEgg();return;}
+  $('object-add').lastChild.textContent='添加回忆';
+  const object=OBJECTS[selectedId],record=objectMemory(selectedId);
   $('object-title').textContent=object.name;
   $('object-memories').replaceChildren();
   $('object-add').hidden=!!record;
@@ -72,11 +96,20 @@ function renderObject(){
   const edit=addText(card,'button','编辑');edit.type='button';edit.className='object-edit';edit.setAttribute('aria-label','编辑'+object.name+'的回忆');edit.onclick=()=>openForm(selectedId,record);
   $('object-memories').append(card);
 }
+function closeObjectPanel(){const wasDrawer=selectedId==='drawer-photos';$('object-panel').hidden=true;roomView?.selectObject(null);if(wasDrawer&&roomView?.cabinets?.()['tv-drawer-2'])roomView.toggleCabinet('tv-drawer-2');}
 function selectObject(id,hit){if(pageTransition?.isActive())return;
-  if(id&&(id.startsWith('tv-')||id.startsWith('studio-drawer-'))){birdTour?.cancel();$('object-panel').hidden=true;$('furniture-popover').hidden=true;roomView?.toggleCabinet(id);return;}
+  if(id&&(id.startsWith('tv-')||id.startsWith('studio-drawer-'))){
+    birdTour?.cancel();$('object-panel').hidden=true;$('furniture-popover').hidden=true;
+    if(id==='tv-drawer-2'&&roomView?.cabinets?.()['tv-drawer-2']){
+      selectedId='drawer-photos';roomView?.selectObject('drawer-photos');renderDrawerPhotos();$('object-panel').hidden=false;return;
+    }
+    roomView?.toggleCabinet(id);return;
+  }
+  if(id==='drawer-photos'){birdTour?.cancel();$('object-panel').hidden=false;$('furniture-popover').hidden=true;selectedId=id;roomView?.selectObject(id);renderDrawerPhotos();return;}
+  if(id&&id.startsWith('wall-photo-')){birdTour?.cancel();$('object-panel').hidden=true;$('furniture-popover').hidden=true;const index=Math.max(0,Math.min(BUILT_IN_WALL_PHOTOS.length-1,Number(id.split('-').pop())-1));openPhotoViewer(BUILT_IN_WALL_PHOTOS,index);return;}
   if(id==='sofa'||id==='rug'||id==='table'||id==='wall'||id==='entry-rug'||id==='floor'||id==='cushion-1'||id==='cushion-2'||id==='door'){birdTour?.cancel();$('object-panel').hidden=true;roomView?.selectObject(id);showFurniture(id);return;}if(hit?.action==='bird-tour'){if(!birdTour?.isActive()){if(modalOpen())return;$('object-panel').hidden=true;birdTour?.start();}return;}if(id==='bird'){birdTour?.cancel();$('object-panel').hidden=true;Promise.resolve(birdTimeline?.open()).catch(console.error);return;}birdTour?.cancel();const route={photos:'#album',map:'#map',screen:'#cinema',studio:'#studio',guitar:'#studio',gumball:'#gumball'}[id];if(route){location.hash=route;return;}if(!OBJECTS[id])return;selectedId=id;roomView?.selectObject(id);renderObject();$('object-panel').hidden=false;}
 function renderMemories(){renderObject();}
-async function refreshMemories(){renderMemories();try{await roomView?.setPhotos(memories);}catch(error){console.warn(error);toast('照片预览加载失败，请刷新。');}}
+function refreshMemories(){renderMemories();}
 function showDraftPhoto(){ $('photo-preview').hidden=!draftPhoto;$('upload-placeholder').hidden=!!draftPhoto;$('remove-photo').hidden=!draftPhoto;if(draftPhoto)$('photo-preview').src=draftPhoto;else $('photo-preview').removeAttribute('src');}
 function openForm(objectId,record=null){
   if(!objectId||!OBJECTS[objectId])return;
@@ -139,7 +172,8 @@ $('memory-form').onsubmit=async e=>{
     validBackup({format:'little-us-backup',version:1,memories:[record]});await memorySave(record);
     const extras=memories.filter(m=>m.objectId===formObjectId&&m.id!==record.id);
     for(const extra of extras)await memoryRemove(extra.id);
-    memories=memories.filter(m=>m.objectId!==formObjectId);memories.push(record);memoryDirty=false;$('memory-dialog').close();await refreshMemories();toast('已保存');
+    memories=memories.filter(m=>m.objectId!==formObjectId);memories.push(record);
+    memoryDirty=false;$('memory-dialog').close();await refreshMemories();toast('已保存');
   }catch(error){formError(error.name==='QuotaExceededError'?'存储空间不足，请先备份并整理照片。':error.message||'保存失败，请重试。');}finally{memorySaving=false;$('memory-form').inert=false;$('save-memory').disabled=false;}
 };
 async function closeMemoryForm(){if(memorySaving)return false;if(memoryDirty&&!await confirmAction('放弃修改？','未保存的内容会丢失。'))return false;$('memory-dialog').close();return true;}
@@ -152,7 +186,7 @@ $('delete-memory').onclick=async()=>{
   if(!await confirmAction('删除回忆？',`${name}的照片和文字会被删除。`,'删除','取消'))return;
   memorySaving=true;
   try{
-    const ids=memories.filter(m=>m.objectId===formObjectId).map(m=>m.id);
+const ids=memories.filter(m=>m.objectId===formObjectId).map(m=>m.id);
     for(const id of ids)await memoryRemove(id);
     memories=memories.filter(m=>m.objectId!==formObjectId);
     memoryDirty=false;$('memory-dialog').close();await refreshMemories();toast('这段回忆已移除');
@@ -160,11 +194,16 @@ $('delete-memory').onclick=async()=>{
   finally{memorySaving=false;}
 };
 window.addEventListener('beforeunload',event=>{if(memoryDirty||memorySaving){event.preventDefault();event.returnValue='';}});
-$('object-add').onclick=()=>openForm(selectedId);
-$('close-object').onclick=()=>{$('object-panel').hidden=true;roomView?.selectObject(null);};
+$('object-add').onclick=()=>{if(selectedId==='drawer-photos')return;openForm(selectedId);};
+$('close-object').onclick=closeObjectPanel;
+$('photo-viewer-close').onclick=()=>$('photo-viewer').close();
+$('photo-viewer-prev').onclick=()=>stepPhotoViewer(-1);
+$('photo-viewer-next').onclick=()=>stepPhotoViewer(1);
+$('photo-viewer').addEventListener('keydown',event=>{if(event.key==='ArrowLeft'){event.preventDefault();stepPhotoViewer(-1);}if(event.key==='ArrowRight'){event.preventDefault();stepPhotoViewer(1);}});
+$('photo-viewer').addEventListener('click',event=>{if(event.target===$('photo-viewer'))$('photo-viewer').close();});
 document.addEventListener('keydown',e=>{
   if($('app').hidden||openingApp?.isActive()||modalOpen())return;
-  if(e.key==='Escape'){$('object-panel').hidden=true;roomView?.selectObject(null);}
+  if(e.key==='Escape'){closeObjectPanel();}
 });
 function backupToast(message){if(studioApp?.isOpen())studioApp.toast(message);else if(cinemaApp?.isOpen())cinemaApp.toast(message);else if(albumApp?.isOpen())albumApp.toast(message);else if(travelApp?.isOpen())travelApp.toast(message);else toast(message);}
 function incomingStudio(incoming){
@@ -241,12 +280,11 @@ function showFurniture(id){
 $('furniture-close').onclick=()=>{$('furniture-popover').hidden=true;roomView?.selectObject(null);};
 
 try{
-  roomView=createRoom($('scene'),selectObject);
+  roomView=createRoom($('scene'),selectObject);Promise.resolve(roomView.setDrawerPhotos?.(BUILT_IN_DRAWER_PHOTOS)).catch(console.error);Promise.resolve(roomView.setPhotos?.(BUILT_IN_WALL_PHOTOS.map(photo=>({photo:photo.src})))).catch(console.error);
   birdTour=createBirdTour({room:roomView,home:$('app'),onEnter:id=>selectObject(id)});
   $('mood-toggle').onclick=()=>{nightChoice=!nightChoice;try{localStorage.setItem('little-us-mood',nightChoice?'night':'day');}catch{}showMood(nightChoice);};
   showMood(nightChoice);
   for(const id of ['sofa','rug','table','wall','entry-rug','floor','cushion-1','cushion-2','door'])roomView.setFurniture(id,furnitureChoice[id]);
-  $('reset-view').onclick=()=>roomView.reset();
   $('loading').style.opacity='0';setTimeout(()=>$('loading').hidden=true,550);
 }catch(error){console.error(error);$('loading').classList.add('error');$('loading').querySelector('p').textContent='暂时无法显示 3D 小屋。请使用支持 WebGL 的 Chrome、Edge 或 Safari 浏览器，并开启硬件加速。';}
 const memoryReady=detectHomeMode().then(async home=>{
@@ -286,8 +324,8 @@ function restoreRoom(){
 travelApp=createTravelApp({compressPhoto:file=>compressPhoto(file,'足迹'),icon,onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
 travelApp.ready.then(updateMapPins);
 albumApp=createAlbumApp({compressPhoto:file=>compressPhoto(file,'相册'),onCoverChange:(pages,coverPhoto)=>{albumRoomPages=pages;return roomView?.setAlbumPages(pages,coverPhoto);},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
-birdTimeline=createBirdTimeline({compressPhoto:file=>compressPhoto(file,'相册'),onOpen:hideRoomForPage,onClose:restoreRoom});
-cinemaApp=createCinemaApp({compressPhoto:file=>compressPhoto(file,'影院'),onCoverChange:src=>roomView?.setProjectionPhoto(src),getRoomPhotos:async()=>{await memoryReady;return memories;},getAlbumPages:async()=>{await albumApp.ready;return albumRoomPages;},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
+birdTimeline=createBirdTimeline({compressPhoto:file=>compressPhoto(file,'相册'),onOpen:hideRoomForPage,onClose:restoreRoom,onPreview:(photos,index)=>openPhotoViewer(photos,index)});
+cinemaApp=createCinemaApp({compressPhoto:file=>compressPhoto(file,'影院'),onCoverChange:src=>roomView?.setProjectionPhoto(src),getRoomPhotos:async()=>BUILT_IN_WALL_PHOTOS.map(photo=>({photo:photo.src})),getAlbumPages:async()=>{await albumApp.ready;return albumRoomPages;},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
 studioApp=createStudioApp({onOpen:hideRoomForPage,onClose:restoreRoom});
 gumballApp=createGumballApp({onOpen:hideRoomForPage,onClose:restoreRoom});
 pageTransition=createPageTransition({room:roomView,home:$('app'),hideHome:()=>hideRoomForPage(true)});

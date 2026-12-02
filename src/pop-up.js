@@ -102,7 +102,10 @@ export function createPopUp({scene,room,leftWall,backWall,furniture,floor,textur
     const foldedBounds=bounds.clone().applyMatrix4(rig.matrix);
     // The front table and birdhouse fold into the back panel's footprint.
     // Furniture under the left panel already fits within its full depth.
-    const stowZ=foldedBounds.max.x>-.20?Math.min(0,.70-foldedBounds.max.z):0;
+    let stowZ=foldedBounds.max.x>-.20?Math.min(0,.70-foldedBounds.max.z):0;
+    // Keep the tall birdhouse's opening slide short; it was crossing most of
+    // the folded room before settling at its final position.
+    if(index===7)stowZ=Math.max(stowZ,-1.15);
     rig.rotation.set(0,0,0);rig.scale.setScalar(1);
     return {rig,index,bounds,position,stowZ,restBottom:bounds.min.y+position.y,posedBounds:new THREE.Box3()};
   });

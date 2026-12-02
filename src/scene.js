@@ -132,6 +132,71 @@ export function createRoom(container, onSelect, {projection=false}={}) {
   }
   renderer.domElement.addEventListener('pointerdown',e=>{if(interactive)tap.begin(e);});
   renderer.domElement.addEventListener('pointerup',e=>{if(interactive&&tap.end(e)){const obj=hit(e);if(obj){selectObject(obj.userData.objectId);onSelect(obj.userData.objectId,{action:obj.userData.action});}}});
+  // Long-press a pinned wall photo to move it. The press is captured before
+  // OrbitControls so a drag never turns the room; a quick tap still opens the
+  // full-screen photo. Cards are constrained by pegboard.moveCard().
+  const WALL_HOLD=380,WALL_SLOP=6;
+  let wallPress=null;
+  const wallPoint=new THREE.Vector3(),wallNormal=new THREE.Vector3(),wallOrigin=new THREE.Vector3(),wallPlane=new THREE.Plane();
+  function wallLocalPoint(event){
+    if(!pegboard?.group)return null;
+    pegboard.group.updateWorldMatrix(true,false);
+    wallNormal.set(0,0,1).transformDirection(pegboard.group.matrixWorld).normalize();
+    wallOrigin.setFromMatrixPosition(pegboard.group.matrixWorld);
+    wallPlane.setFromNormalAndCoplanarPoint(wallNormal,wallOrigin);
+    const rect=renderer.domElement.getBoundingClientRect();
+    pointer.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
+    camera.updateMatrixWorld();raycaster.setFromCamera(pointer,camera);
+    if(!raycaster.ray.intersectPlane(wallPlane,wallPoint))return null;
+    return pegboard.group.worldToLocal(wallPoint.clone());
+  }
+  function wallCardFor(event){
+    const object=hit(event),id=object?.userData?.objectId;
+    if(!id?.startsWith('wall-photo-'))return null;
+    const card=pegboard?.cards?.find(item=>item.userData.objectId===id);
+    return card?{card,id}:null;
+  }
+  renderer.domElement.addEventListener('pointerdown',event=>{
+    if(!interactive||event.button!==0||event.isPrimary===false||wallPress)return;
+    const found=wallCardFor(event);if(!found)return;
+    const point=wallLocalPoint(event);if(!point)return;
+    event.preventDefault();event.stopPropagation();
+    const {card,id}=found;
+    wallPress={card,id,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,offsetX:card.position.x-point.x,offsetY:card.position.y-point.y,active:false,cancelled:false,timer:0};
+    wallPress.timer=setTimeout(()=>{
+      if(!wallPress||wallPress.pointerId!==event.pointerId)return;
+      wallPress.active=true;wallPress.card.scale.setScalar(1.035);renderer.domElement.style.cursor='grabbing';
+      try{renderer.domElement.setPointerCapture(event.pointerId);}catch{}
+    },WALL_HOLD);
+  },{capture:true});
+  renderer.domElement.addEventListener('pointermove',event=>{
+    if(!wallPress||event.pointerId!==wallPress.pointerId)return;
+    if(!wallPress.active){
+      if(Math.hypot(event.clientX-wallPress.startX,event.clientY-wallPress.startY)>WALL_SLOP){clearTimeout(wallPress.timer);wallPress.cancelled=true;wallPress=null;}
+      return;
+    }
+    event.preventDefault();event.stopPropagation();
+    const point=wallLocalPoint(event);if(!point)return;
+    pegboard.moveCard(wallPress.card,point.x+wallPress.offsetX,point.y+wallPress.offsetY);sceneDirty=true;renderer.shadowMap.needsUpdate=true;
+  },{capture:true});
+  function finishWallPress(event){
+    if(!wallPress||event.pointerId!==wallPress.pointerId)return;
+    event.preventDefault();event.stopPropagation();
+    const press=wallPress;wallPress=null;clearTimeout(press.timer);
+    try{renderer.domElement.releasePointerCapture(press.pointerId);}catch{}
+    renderer.domElement.style.cursor='grab';
+    if(press.active){press.card.scale.setScalar(1);pegboard.savePositions();sceneDirty=true;renderer.shadowMap.needsUpdate=true;}
+    else if(!press.cancelled)onSelect(press.id,{action:'wall-photo'});
+  }
+  renderer.domElement.addEventListener('pointerup',finishWallPress,{capture:true});
+  renderer.domElement.addEventListener('pointercancel',event=>{
+    if(!wallPress||event.pointerId!==wallPress.pointerId)return;
+    event.preventDefault();event.stopPropagation();
+    const press=wallPress;wallPress=null;clearTimeout(press.timer);
+    try{renderer.domElement.releasePointerCapture(press.pointerId);}catch{}
+    if(press.active)press.card.scale.setScalar(1);renderer.domElement.style.cursor='grab';
+  },{capture:true});
+  renderer.domElement.addEventListener('contextmenu',event=>{if(wallPress)event.preventDefault();});
   renderer.domElement.addEventListener('pointercancel',e=>tap.cancel(e));
   renderer.domElement.addEventListener('pointermove',e=>{if(!interactive)return;tap.move(e);if(e.buttons)return;const obj=hit(e);hoverId=obj?.userData.objectId;renderer.domElement.style.cursor=hoverId?'pointer':'grab';});
   renderer.domElement.style.cursor='grab';
@@ -168,7 +233,7 @@ export function createRoom(container, onSelect, {projection=false}={}) {
   }
   fit();window.addEventListener('resize',fit);const sizeObserver=typeof ResizeObserver==='function'?new ResizeObserver(fit):null;sizeObserver?.observe(container);
   async function setPhotos(memories){
-    const list=memories.filter(m=>m.photo).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+    const list=memories.filter(m=>m.photo);
     await pegboard.setPhotos(list);
   }
   // Cache shadows while the room is still; refresh every changed bird pose.
@@ -271,7 +336,7 @@ export function createRoom(container, onSelect, {projection=false}={}) {
     fit();sceneDirty=true;
   }
   return {birdTourCue:value=>{tourCue=value;if(value){roomLife.reset();renderer.shadowMap.needsUpdate=true;}sceneDirty=true;},beginBirdTour:()=>{if(projection||openingMode||featureFocus||!interactive||!active||birdTour.isActive())return false;roomLife.reset();return birdTour.begin();},flyBirdTour:birdTour.fly,endBirdTour:()=>{birdTour.end();roomLife.reset();sceneDirty=true;renderer.shadowMap.needsUpdate=true;},birdTourAnchor:birdTour.anchor,
-    setPhotos,setAlbumPages:pegboard.setPages,setMapPins:built.setMapPins,setNight,isNight:()=>moodTarget===1,setFurniture:built.setFurniture,furniture:built.furniture,toggleCabinet:built.toggleCabinet,setProjectionPhoto:projectionPlayer.setPhoto,stopProjection:projectionPlayer.stop,preloadProjection:projectionPlayer.preload,fit,selectObject,present,beginOpening,unfold,endOpening,openingAnchor,beginFeatureFocus,featureFocusProgress:drawFeatureFocus,featureFocusBounds,mapLensProgress,albumIsolationProgress:p=>albumFade(p,false),albumTransferProgress:p=>albumFade(p,true),guitarIsolationProgress:p=>albumFade(p,false),guitarTransferProgress:p=>albumFade(p,true),endFeatureFocus,
+    setPhotos,setAlbumPages:pegboard.setPages,setDrawerPhotos:built.setDrawerPhotos,setMapPins:built.setMapPins,setNight,isNight:()=>moodTarget===1,setFurniture:built.setFurniture,furniture:built.furniture,toggleCabinet:built.toggleCabinet,setProjectionPhoto:projectionPlayer.setPhoto,stopProjection:projectionPlayer.stop,preloadProjection:projectionPlayer.preload,fit,selectObject,present,beginOpening,unfold,endOpening,openingAnchor,beginFeatureFocus,featureFocusProgress:drawFeatureFocus,featureFocusBounds,mapLensProgress,albumIsolationProgress:p=>albumFade(p,false),albumTransferProgress:p=>albumFade(p,true),guitarIsolationProgress:p=>albumFade(p,false),guitarTransferProgress:p=>albumFade(p,true),endFeatureFocus,
     openingTransition:progress=>{openingExit=THREE.MathUtils.clamp(progress,0,1);popUp.exit(openingExit);fit();renderer.shadowMap.needsUpdate=true;},
     presentationProgress:progress=>{presentationBlend=1-THREE.MathUtils.clamp(progress,0,1);fit();},setActive:value=>{active=value;if(value){sceneDirty=true;fit();}else{tap.reset();if(projection)projectionPlayer.stop();}},reset,zoom,debug:()=>({meshes:renderer.info.render.calls,triangles:renderer.info.render.triangles,opening:openingMode,progress:openingProgress,projection:projectionPlayer.getSource()})};
 }
