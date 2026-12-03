@@ -313,7 +313,7 @@ export function buildIllustratedRoom({scene,room,renderer,mapPins=[],screenTextu
 
   // ---------- window, map, door (all on the left wall) ----------
   const oak=wood(C.oak),oakV=wood(C.oak,{vertical:true,seed:5}),walnut=wood(C.walnut,{seed:9});
-  const win=group(leftWall,1.45,2.9,0,{name:'Sunny wooden window'});
+  const win=group(leftWall,1.45,2.9,0,{name:'Sunny wooden window'});win.userData.objectId='window';
   let glass=null;
   {
     for(const s of [-1,1])box(win,s*.86,0,-.02,.08,1.65,.1,oakV,.006);

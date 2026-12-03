@@ -16,8 +16,10 @@ import { createPageTransition } from './page-transition.js';
 import { createBirdTour } from './bird-tour.js';
 import { BUILT_IN_DRAWER_PHOTOS, BUILT_IN_WALL_PHOTOS, BUILT_IN_VASE_PHOTOS } from './built-in-photos.js';
 
-// A fresh document always starts with the letter and the interactive home.
+// A real document refresh always lands back on the opening letter and home.
+// Feature clicks use history.pushState and do not reload the document.
 if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+
 // Long-press on a phone should orbit or scroll, not open the copy callout.
 // Fields stay selectable so titles and stories can still be edited.
 // One rule for every control: a pointer click hides the focus ring and drops focus.
@@ -107,7 +109,7 @@ function selectObject(id,hit){if(pageTransition?.isActive())return;
   }
   if(id==='drawer-photos'){birdTour?.cancel();$('object-panel').hidden=false;$('furniture-popover').hidden=true;selectedId=id;roomView?.selectObject(id);renderDrawerPhotos();return;}
   if(id&&id.startsWith('wall-photo-')){birdTour?.cancel();$('object-panel').hidden=true;$('furniture-popover').hidden=true;const index=Math.max(0,Math.min(BUILT_IN_WALL_PHOTOS.length-1,Number(id.split('-').pop())-1));openPhotoViewer(BUILT_IN_WALL_PHOTOS,index);return;}
-  if(id==='sofa'||id==='rug'||id==='table'||id==='wall'||id==='entry-rug'||id==='floor'||id==='cushion-1'||id==='cushion-2'||id==='door'){birdTour?.cancel();$('object-panel').hidden=true;roomView?.selectObject(id);showFurniture(id);return;}if(hit?.action==='bird-tour'){if(!birdTour?.isActive()){if(modalOpen())return;$('object-panel').hidden=true;birdTour?.start();}return;}if(id==='bird'){birdTour?.cancel();$('object-panel').hidden=true;Promise.resolve(birdTimeline?.open()).catch(console.error);return;}birdTour?.cancel();const route={photos:'#album',map:'#map',screen:'#cinema',studio:'#studio',guitar:'#studio',gumball:'#gumball'}[id];if(route){location.hash=route;return;}if(!OBJECTS[id])return;selectedId=id;roomView?.selectObject(id);renderObject();$('object-panel').hidden=false;}
+  if(id==='sofa'||id==='rug'||id==='table'||id==='wall'||id==='entry-rug'||id==='floor'||id==='cushion-1'||id==='cushion-2'||id==='door'){birdTour?.cancel();$('object-panel').hidden=true;roomView?.selectObject(id);showFurniture(id);return;}if(hit?.action==='bird-tour'){if(!birdTour?.isActive()){if(modalOpen())return;$('object-panel').hidden=true;birdTour?.start();}return;}if(id==='bird'){birdTour?.cancel();$('object-panel').hidden=true;Promise.resolve(birdTimeline?.open()).catch(console.error);return;}birdTour?.cancel();const route={photos:'#album',map:'#map',screen:'#cinema',studio:'#studio',guitar:'#studio',gumball:'#gumball'}[id];if(route){history.pushState(null,'',route);requestRoute();return;}if(!OBJECTS[id])return;selectedId=id;roomView?.selectObject(id);renderObject();$('object-panel').hidden=false;}
 function renderMemories(){renderObject();}
 function refreshMemories(){renderMemories();}
 function showDraftPhoto(){ $('photo-preview').hidden=!draftPhoto;$('upload-placeholder').hidden=!!draftPhoto;$('remove-photo').hidden=!draftPhoto;if(draftPhoto)$('photo-preview').src=draftPhoto;else $('photo-preview').removeAttribute('src');}
@@ -210,9 +212,8 @@ function incomingStudio(incoming){
   const videos=[];const seen=new Set();
   const add=video=>{if(video?.src&&!seen.has(video.src)){seen.add(video.src);videos.push(video);}};
   for(const video of incoming.studio?.videos||[])add(video);
-  add(incoming.ktv?.video);
   if(!videos.length)return null;
-  return {id:'studio-videos',videos,updatedAt:incoming.studio?.updatedAt||incoming.ktv?.updatedAt||new Date().toISOString()};
+  return {id:'studio-videos',videos,updatedAt:incoming.studio?.updatedAt||new Date().toISOString()};
 }
 async function exportAll(){
   await Promise.all([memoryReady,travelApp.ready,albumApp.ready,cinemaApp.ready,studioApp.ready]);
@@ -237,10 +238,10 @@ if($('backup-file'))$('backup-file').onchange=async()=>{
     const still=src=>typeof src==='string'&&!src.startsWith('data:video/')&&!/\/视频\//.test(src)&&!/\.(mp4|webm|ogv|mov|m4v)(\?|$)/i.test(src);
     const photos=[...incoming.memories.filter(r=>r.photo).map(r=>r.photo),...incoming.journeys.flatMap(r=>r.photos.filter(still)),...incoming.albums.flatMap(r=>r.photos.map(p=>p.src)),...(incoming.cinema?.photos.map(p=>p.src)||[])];
     for(const photo of photos){const img=new Image();img.src=photo;try{await img.decode();}catch{throw new Error('备份里有无法读取的照片，尚未导入任何记录。');}}
-    await cinemaApp.checkMusic(incoming.cinema);await studioApp.checkVideos(incoming.studio,incoming.ktv);
+    await cinemaApp.checkMusic(incoming.cinema);await studioApp.checkVideos(incoming.studio);
     const mergedMemories=mergeRecords(memories,incoming.memories),mergedJourneys=mergeRecords(travelApp.getRecords(),incoming.journeys),mergedAlbums=mergeRecords(albumApp.getRecords(),incoming.albums);
     const mergedCinema=mergeCinema(cinemaApp.getRecord(),incoming.cinema),mergedStudio=incomingStudio(incoming);
-    await saveFullBackup(mergedMemories,mergedJourneys,mergedAlbums,mergedCinema);memories=mergedMemories;travelApp.replaceRecords(mergedJourneys);updateMapPins();albumApp.replaceRecords(mergedAlbums);await cinemaApp.replaceRecord(mergedCinema);if(mergedStudio)await studioApp.replaceRecord(mergedStudio);await refreshMemories();backupToast('备份已合并');
+    await saveFullBackup(mergedMemories,mergedJourneys,mergedAlbums,mergedCinema,mergedStudio);memories=mergedMemories;travelApp.replaceRecords(mergedJourneys);updateMapPins();albumApp.replaceRecords(mergedAlbums);await cinemaApp.replaceRecord(mergedCinema);if(mergedStudio)await studioApp.replaceRecord(mergedStudio);await refreshMemories();backupToast('备份已合并');
   }catch(error){backupToast(error instanceof SyntaxError?'这个文件不是有效的回忆备份。':error.message||'导入失败，请重试。');}
   finally{importing=false;for(const id of ['app','travel-page','album-page','cinema-page','studio-page','gumball-page'])$(id).inert=false;$('backup-file').value='';routePage();}
 };
@@ -324,7 +325,7 @@ function restoreRoom(){
 travelApp=createTravelApp({compressPhoto:file=>compressPhoto(file,'足迹'),icon,onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
 travelApp.ready.then(updateMapPins);
 albumApp=createAlbumApp({compressPhoto:file=>compressPhoto(file,'相册'),onCoverChange:(pages,coverPhoto)=>{albumRoomPages=pages;return roomView?.setAlbumPages(pages,coverPhoto);},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
-birdTimeline=createBirdTimeline({compressPhoto:file=>compressPhoto(file,'相册'),onOpen:hideRoomForPage,onClose:restoreRoom,onPreview:(photos,index)=>openPhotoViewer(photos,index)});
+birdTimeline=createBirdTimeline({compressPhoto:file=>compressPhoto(file,'Lumi'),onOpen:hideRoomForPage,onClose:restoreRoom,onPreview:(photos,index)=>openPhotoViewer(photos,index)});
 cinemaApp=createCinemaApp({compressPhoto:file=>compressPhoto(file,'影院'),onCoverChange:src=>roomView?.setProjectionPhoto(src),getRoomPhotos:async()=>BUILT_IN_WALL_PHOTOS.map(photo=>({photo:photo.src})),getAlbumPages:async()=>{await albumApp.ready;return albumRoomPages;},onOpen:hideRoomForPage,onClose:restoreRoom,onExport:exportAll,onImport:requestImport});
 studioApp=createStudioApp({onOpen:hideRoomForPage,onClose:restoreRoom});
 gumballApp=createGumballApp({onOpen:hideRoomForPage,onClose:restoreRoom});

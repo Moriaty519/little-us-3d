@@ -1,5 +1,4 @@
 import { detectHomeMode, homeGet, homePut, isHomeMode, isMediaRef, memoryTransaction } from './storage.js';
-import { ktvLoad } from './ktv-storage.js';
 
 const STUDIO_VIDEO_TYPE=/^video\/[a-z0-9.+-]+$/;
 const STUDIO_MAX=24;
@@ -32,12 +31,7 @@ export function validStudio(record){
 export async function studioLoad(){
   await detectHomeMode();
   const raw=isHomeMode()?await homeGet('settings','studio-videos'):await memoryTransaction('readonly',s=>s.get('studio-videos'),'settings');
-  if(raw)return validStudio(raw);
-  try{
-    const legacy=await ktvLoad();
-    if(legacy?.video)return {id:'studio-videos',videos:[legacy.video],updatedAt:legacy.updatedAt};
-  }catch{}
-  return null;
+  return raw?validStudio(raw):null;
 }
 
 export async function studioSave(record){

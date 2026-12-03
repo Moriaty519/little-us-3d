@@ -1,4 +1,4 @@
-// Extra downward shift for the settled living room and KTV. The cameras apply
+// Extra downward shift for the settled living room. The cameras apply
 // this as a negative view offset, which moves the model down on the page.
 export const frameDrop=48;
 

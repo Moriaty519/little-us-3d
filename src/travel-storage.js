@@ -1,4 +1,3 @@
-import { validKtv } from './ktv-storage.js';
 import { validStudio } from './studio-storage.js';
 import { detectHomeMode, homeList, homePut, homeRemove, isHomeMode, isMediaRef, memoryDatabase, memoryTransaction, validBackup } from './storage.js';
 import { validAlbums } from './album-storage.js';
@@ -32,35 +31,33 @@ export function validFullBackup(data){
   const memories=validBackup({...data,version:1});
   const journeys=data.version===1?[]:validJourneys(data.journeys);
   const albums=data.version<3?[]:validAlbums(data.albums);
-  return {memories,journeys,albums,...(data.version>=4?{cinema:validCinema(data.cinema)}:{}),...(data.version>=5&&data.version<7?{ktv:validKtv(data.ktv)}:{}),...(data.version>=7&&data.ktv!==undefined?{ktv:data.ktv==null?null:validKtv(data.ktv)}:{}),...(data.version>=7?{studio:data.studio==null?null:validStudio(data.studio)}:{})};
+  return {memories,journeys,albums,...(data.version>=4?{cinema:validCinema(data.cinema)}:{}),...(data.version>=7?{studio:data.studio==null?null:validStudio(data.studio)}:{})};
 }
 export function mergeRecords(existing,incoming){
   const merged=new Map(existing.map(r=>[r.id,r]));
   for(const r of incoming){const old=merged.get(r.id);if(!old||Date.parse(r.updatedAt)>Date.parse(old.updatedAt))merged.set(r.id,r);}
   return [...merged.values()];
 }
-export async function saveFullBackup(memories,journeys,albums=[],cinema=undefined,ktv=undefined,studio=undefined){
+export async function saveFullBackup(memories,journeys,albums=[],cinema=undefined,studio=undefined){
   validBackup({format:'little-us-backup',version:1,memories});
   validJourneys(journeys);
   validAlbums(albums);
   if(cinema!==undefined)validCinema(cinema);
-  if(ktv!==undefined)validKtv(ktv);
   if(studio)validStudio(studio);
   await detectHomeMode();
   if(isHomeMode()){
-    const response=await fetch('/api/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({memories,journeys,albums,cinema,ktv,studio})});
+    const response=await fetch('/api/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({memories,journeys,albums,cinema,studio})});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||'导入失败，请重试。');
     return;
   }
   const db=await memoryDatabase();
   await new Promise((resolve,reject)=>{
-    const tx=db.transaction(['memories','journeys','albums',...((cinema||ktv||studio)?['settings']:[])],'readwrite');
+    const tx=db.transaction(['memories','journeys','albums',...((cinema||studio)?['settings']:[])],'readwrite');
     for(const r of memories)tx.objectStore('memories').put(r);
     for(const r of journeys)tx.objectStore('journeys').put(r);
     for(const r of albums)tx.objectStore('albums').put(r);
     if(cinema)tx.objectStore('settings').put(cinema);
-    if(ktv)tx.objectStore('settings').put(ktv);
     if(studio)tx.objectStore('settings').put(studio);
     tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('导入中断，请重试。'));
   });

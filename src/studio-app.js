@@ -291,10 +291,8 @@ export function createStudioApp({onOpen,onClose}){
     isOpen:()=>opened,isReady:()=>loaded,isWorking:()=>processing||saving||!editor.hidden,
     getRecord:()=>record,
     prepareImport:async()=>{if(processing||saving)return false;hideEditor();closePlayer();return true;},
-    async checkVideos(studioRecord,ktvRecord){
-      const list=[...(studioRecord?.videos||[])];
-      if(ktvRecord?.video)list.push(ktvRecord.video);
-      for(const item of list)if(item?.src)await probeVideo(item.src);
+    async checkVideos(studioRecord){
+      for(const item of studioRecord?.videos||[])if(item?.src)await probeVideo(item.src);
     },
     async replaceRecord(next){
       if(!next)return;

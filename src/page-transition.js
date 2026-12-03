@@ -19,7 +19,6 @@ export function createPageTransition({room,home,hideHome}){
     room?.endFeatureFocus();home.style.opacity='';home.inert=op.homeInert;
     home.classList.remove('feature-departing');op.page.style.opacity='';op.page.style.transform='';op.page.inert=op.pageInert;
     document.body.classList.remove('feature-transitioning');delete document.body.dataset.transitionPhase;
-    document.body.classList.remove('guitar-room-transition');for(const name of ['--ktv-ui-opacity','--ktv-guitar-opacity'])op.page.style.removeProperty?.(name);
     document.body.classList.remove('album-shelf-transition');home.style.removeProperty?.('--album-room-opacity');for(const name of ['--album-book-opacity','--album-ui-opacity'])op.page.style.removeProperty?.(name);
     document.body.classList.remove('cinema-matched-transition');op.page.style.removeProperty?.('--cinema-ui-opacity');
     operation=null;
@@ -43,7 +42,6 @@ export function createPageTransition({room,home,hideHome}){
       const cinemaMatch=entrance==='screen'&&!reduced.matches;
       const cinematicMatch=cinemaMatch||mapMatch;
       if(cinemaMatch){document.body.classList.add('cinema-matched-transition');page.style.setProperty('--cinema-ui-opacity','0');}
-      if(guitar){document.body.classList.add('guitar-room-transition');home.style.setProperty('--album-room-opacity','1');page.style.setProperty('--ktv-ui-opacity','0');}
       if(shelf){document.body.classList.add('album-shelf-transition');home.style.setProperty('--album-room-opacity','1');page.style.setProperty('--album-book-opacity','0');page.style.setProperty('--album-ui-opacity','0');}
       const focused=!reduced.matches&&room?.beginFeatureFocus(entrance);
       let prepareError;
@@ -84,7 +82,7 @@ export function createPageTransition({room,home,hideHome}){
         if(!transferred||operation!==op||!isCurrent()){if(operation===op)cancel();return false;}
         hideHome();home.style.opacity='0';document.body.dataset.transitionPhase='reveal';
         const revealed=await animate(1120,p=>{
-          arrivalProgress?.(smooth(p));page.style.setProperty('--ktv-ui-opacity',String(smooth((p-.7)/.3)));
+          arrivalProgress?.(smooth(p));
         },token);
         if(!revealed||operation!==op||!isCurrent()){if(operation===op)cancel();return false;}
         clean(op);fit?.();focus?.();return true;

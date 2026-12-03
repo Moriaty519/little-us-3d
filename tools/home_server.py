@@ -32,7 +32,7 @@ DATA = ROOT / '小屋数据'
 DATA = ROOT / '小屋数据'
 DB = DATA / '数据库'
 TRASH = DATA / '回收站'
-FEATURES = ('相册', '足迹', '回忆墙', '影院', '录音台', 'KTV', '扭蛋')
+FEATURES = ('相册', '足迹', '回忆墙', '影院', '录音台', 'Lumi', '彩蛋', '扭蛋')
 UNSORTED = '未分类'
 ALL_FEATURES = FEATURES + (UNSORTED,)
 KINDS = {'photos': '照片', 'videos': '视频', 'music': '音乐'}
@@ -145,12 +145,11 @@ def feature_for(collection, key, record=None):
     if collection == 'journeys':
         return '足迹'
     if collection == 'albums':
-        return '相册'
+        return 'Lumi' if str((record or {}).get('id','')).startswith('bird-') else '相册'
     if collection == 'settings':
         return {
             'cinema-playlist': '影院',
             'studio-videos': '录音台',
-            'ktv-playlist': 'KTV',
             'album-cover': '相册',
             'gumball-list': '扭蛋',
         }.get(key, UNSORTED)
@@ -543,11 +542,6 @@ class HomeHandler(SimpleHTTPRequestHandler):
                         settings.pop('cinema-playlist', None)
                     else:
                         settings['cinema-playlist'] = materialize(payload['cinema'], '影院')
-                if 'ktv' in payload:
-                    if payload['ktv'] is None:
-                        settings.pop('ktv-playlist', None)
-                    else:
-                        settings['ktv-playlist'] = materialize(payload['ktv'], 'KTV')
                 if 'studio' in payload:
                     if payload['studio'] is None:
                         settings.pop('studio-videos', None)
